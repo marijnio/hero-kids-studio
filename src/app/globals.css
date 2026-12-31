@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-parchment: #f7f3ea;
+  --color-cream: #fffdf8;
+  --color-linen: #efe9dc;
+  --color-sand: #ddd2be;
+  --color-sand-strong: #c9b99d;
+  --color-ink: #1e242b;
+  --color-ink-muted: #5b626b;
+  --color-ink-soft: #7b828b;
+  --color-amber-brand: #b86b1f;
+  --color-amber-soft: #f6e7d1;
+  --color-amber-deep: #8c4f13;
+  --color-emerald-brand: #267354;
+  --color-emerald-soft: #dfefe7;
+  --color-crimson-brand: #b43c3c;
+  --color-crimson-soft: #f8e4e4;
+  --color-indigo-brand: #3b5980;
+  --color-indigo-soft: #e3ebf5;
+
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--color-parchment);
+  color: var(--color-ink);
+}
+
+/* Subtle tactile paper grain on screen only */
+@media screen {
+  body {
+    background-image: radial-gradient(rgba(140, 115, 80, 0.055) 1px, transparent 0);
+    background-size: 20px 20px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d2c5ae;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b9a788;
+  }
+}
+
+/* Storybook prose formatting for react-markdown previews */
+.storybook-prose {
+  font-size: 0.95rem;
+  line-height: 1.68;
+  color: #262d35;
+}
+.storybook-prose h1 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #1e242b;
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid #e4dac7;
+}
+.storybook-prose h2 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #1e242b;
+  margin: 1.35rem 0 0.5rem;
+}
+.storybook-prose h3 {
+  font-family: var(--font-plus-jakarta-sans), ui-sans-serif, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #2b333c;
+  margin: 1rem 0 0.35rem;
+}
+.storybook-prose p {
+  margin: 0.6rem 0;
+}
+.storybook-prose ul,
+.storybook-prose ol {
+  margin: 0.5rem 0 0.75rem 1.35rem;
+}
+.storybook-prose ul {
+  list-style-type: disc;
+}
+.storybook-prose ol {
+  list-style-type: decimal;
+}
+.storybook-prose li {
+  margin: 0.25rem 0;
+}
+.storybook-prose blockquote {
+  margin: 0.85rem 0;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid #b86b1f;
+  background: #f5eee0;
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: #3f382e;
+  font-style: italic;
+}
+.storybook-prose code {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.85em;
+  background: #eee7d9;
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.3rem;
+}
+.storybook-prose pre {
+  background: #23272e;
+  color: #f3ede0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.6rem;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+}
+.storybook-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.storybook-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 0.88rem;
+}
+.storybook-prose th,
+.storybook-prose td {
+  border: 1px solid #ddd2be;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+.storybook-prose th {
+  background: #efe9dc;
+  font-weight: 600;
+}
+.storybook-prose hr {
+  border: none;
+  border-top: 1px solid #ddd2be;
+  margin: 1.25rem 0;
+}
+.storybook-prose strong {
+  font-weight: 700;
+  color: #181d22;
+}
+
+/* Crisp @media print rules for Print-on-Command Studio */
+.cut-guide {
+  border: 1px dashed #8a7f6d;
+}
+.fold-guide {
+  border-top: 1.5px dashed #5b626b;
+}
+
+@media print {
+  @page {
+    margin: 9mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-reset {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3mm !important;
+  }
+}
