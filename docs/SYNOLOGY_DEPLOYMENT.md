@@ -44,10 +44,10 @@ ghcr.io/marijnio/hero-kids-studio:latest
    - `STUDIO_PASSWORD` — choose a strong passphrase for internet access.
    - `STUDIO_AUTH_SECRET` — optional random string (e.g. from `openssl rand -hex 32`).
    - `PUID` / `PGID` — the Synology user/group IDs that should own files in `./campaign`. To check yours, SSH into the NAS and run `id`. (Typical DSM defaults are `PUID=1026` and `PGID=100`.)
-   - `STUDIO_PORT` — defaults to `3000` (change if port `3000` is already in use on your NAS).
+   - `STUDIO_PORT` — defaults to `3099` (change if port `3099` is already in use on your NAS).
    - Optional AI keys (`OPENAI_API_KEY` or `GEMINI_API_KEY`).
 
-> **Note:** `AUTH_COOKIE_SECURE=auto` automatically marks login cookies `Secure` when accessed over HTTPS (via Cloudflare Tunnel or DSM Reverse Proxy) while still allowing plain HTTP testing on your local LAN (e.g. `http://nas-ip:3000`).
+> **Note:** `AUTH_COOKIE_SECURE=auto` automatically marks login cookies `Secure` when accessed over HTTPS (via Cloudflare Tunnel or DSM Reverse Proxy) while still allowing plain HTTP testing on your local LAN (e.g. `http://nas-ip:3099`).
 
 ---
 
@@ -61,9 +61,9 @@ ghcr.io/marijnio/hero-kids-studio:latest
    - **Source:** Choose **Use existing docker-compose.yml** (Container Manager automatically detects `compose.yaml`).
 4. Click **Next** through Web Station settings (no Web Station portal needed).
 5. Click **Done** to pull `ghcr.io/marijnio/hero-kids-studio:latest` and start the container.
-6. Verify locally by opening `http://<NAS-IP>:3000` (or your chosen `STUDIO_PORT`). You should see the login screen when `STUDIO_PASSWORD` is set.
+6. Verify locally by opening `http://<NAS-IP>:3099` (or your chosen `STUDIO_PORT`). You should see the login screen when `STUDIO_PASSWORD` is set.
 
-The health endpoint is available at `http://<NAS-IP>:3000/api/health` (always unauthenticated for Docker healthchecks).
+The health endpoint is available at `http://<NAS-IP>:3099/api/health` (always unauthenticated for Docker healthchecks).
 
 ---
 
@@ -91,10 +91,10 @@ No router port forwarding, no exposed NAS IP, automatic HTTPS, and works even be
 ### Option B: Synology Reverse Proxy + DDNS + Let's Encrypt
 
 1. **DDNS:** DSM **Control Panel → External Access → DDNS → Add** (e.g. `myname.synology.me`).
-2. **Router Port Forwarding:** Forward TCP ports `80` (for Let's Encrypt renewal) and `443` (HTTPS) to your Synology NAS LAN IP. **Do not** forward port `3000`.
+2. **Router Port Forwarding:** Forward TCP ports `80` (for Let's Encrypt renewal) and `443` (HTTPS) to your Synology NAS LAN IP. **Do not** forward port `3099`.
 3. **Reverse Proxy:** DSM **Control Panel → Login Portal → Advanced → Reverse Proxy → Create**:
    - **Source:** Protocol `HTTPS`, Hostname `herokids.myname.synology.me`, Port `443`, enable **HSTS**.
-   - **Destination:** Protocol `HTTP`, Hostname `localhost`, Port `3000` *(or your `STUDIO_PORT`)*.
+   - **Destination:** Protocol `HTTP`, Hostname `localhost`, Port `3099` *(or your `STUDIO_PORT`)*.
    - **Custom Header tab:** Click **Create → WebSocket** (optional, harmless and helpful if needed in future).
 4. **TLS Certificate:** DSM **Control Panel → Security → Certificate → Add → Add a new certificate → Get a certificate from Let's Encrypt** for `herokids.myname.synology.me`.
    Then click **Settings** and assign that certificate to your reverse proxy rule.
