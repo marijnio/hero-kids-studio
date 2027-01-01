@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Palette, Save, Shield, Sparkles } from 'lucide-react';
+import { Check, Lock, LogOut, Palette, Save, Shield, Sparkles } from 'lucide-react';
 import type { CampaignIndex } from '@/lib/campaign/types';
 import { useCampaign } from './CampaignProvider';
 
@@ -146,7 +146,15 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
 }
 
 export function SettingsClient() {
-  const { index, aiStatus, loading } = useCampaign();
+  const { index, aiStatus, authEnabled, loading } = useCampaign();
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      window.location.assign('/login');
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto px-5 md:px-8 py-7 space-y-6">
@@ -220,7 +228,56 @@ GEMINI_API_KEY=...
 GEMINI_TEXT_MODEL=gemini-2.5-flash
 GEMINI_IMAGE_MODEL=gemini-nano-banana-3`}</pre>
             <p className="text-[11px] text-ink-soft">
-              Herstart de server na het opslaan van <code>.env.local</code>.
+              Herstart de server na het opslaan van <code>.env.local</code>, of stel deze
+              variabelen in via Docker / Synology Container Manager (<code>.env</code>).
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-sand bg-cream p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-amber-brand" />
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Toegangsbeveiliging (Internet &amp; NAS)
+            </h2>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${
+              authEnabled
+                ? 'bg-emerald-soft text-emerald-brand'
+                : 'bg-amber-soft text-amber-deep'
+            }`}
+          >
+            {authEnabled ? 'Wachtwoordbeveiliging actief' : 'Niet beveiligd (open modus)'}
+          </span>
+        </div>
+
+        {authEnabled ? (
+          <div className="flex items-center justify-between gap-4 flex-wrap text-xs text-ink-muted">
+            <p className="leading-relaxed">
+              De studio is afgeschermd met <code className="bg-linen px-1.5 py-0.5 rounded font-mono">STUDIO_PASSWORD</code>.
+              Alle pagina&apos;s, API-routes en geüploade afbeeldingen vereisen een geldige sessie.
+            </p>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-parchment px-3.5 py-2 text-xs font-semibold text-ink hover:border-sand-strong transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Uitloggen
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2 text-xs text-ink-muted leading-relaxed">
+            <p>
+              Er is momenteel geen wachtwoord ingesteld. Dat is handig voor lokaal gebruik,
+              maar stel vóórdat je de app op internet zet altijd{' '}
+              <code className="bg-linen px-1.5 py-0.5 rounded font-mono">STUDIO_PASSWORD</code> in
+              via je <code className="bg-linen px-1.5 py-0.5 rounded font-mono">.env</code> (Synology
+              Container Manager) of{' '}
+              <code className="bg-linen px-1.5 py-0.5 rounded font-mono">.env.local</code>.
             </p>
           </div>
         )}

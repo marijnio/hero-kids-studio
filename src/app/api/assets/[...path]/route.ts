@@ -28,12 +28,19 @@ export async function GET(
     const ext = path.extname(targetPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
+    const headers: Record<string, string> = {
+      'Content-Type': contentType,
+      'Cache-Control': 'no-store, must-revalidate',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (ext === '.svg') {
+      headers['Content-Security-Policy'] =
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    }
+
     return new NextResponse(data, {
       status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'no-store, must-revalidate',
-      },
+      headers,
     });
   } catch (err) {
     if (err instanceof PathSecurityError) {

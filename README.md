@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hero Kids Campagnestudio
 
-## Getting Started
+A local-first Markdown, map, and print studio for **Hero Kids** campaigns (Dutch ruleset), built with Next.js 16.
 
-First, run the development server:
+- Stores all campaign data (Markdown docs, YAML maps, config, and artwork) in `./campaign` (auto-seeded on first launch).
+- Optional AI writing & illustration support via OpenAI or Google Gemini (works completely offline without API keys).
+- Built-in Dutch rules reference, interactive map pinboard, recap parser, and print-ready cards & standees.
+- Docker-ready with optional passphrase authentication (`STUDIO_PASSWORD`) for self-hosting behind a reverse proxy or Cloudflare Tunnel.
+
+## Local Development
 
 ```bash
+cp .env.local.example .env.local
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests & Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-## Learn More
+## Hosting on a Synology NAS (Internet Access)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See the step-by-step guide in [docs/SYNOLOGY_DEPLOYMENT.md](docs/SYNOLOGY_DEPLOYMENT.md) to deploy with **Synology Container Manager**, configure persistent storage and `STUDIO_PASSWORD`, and expose the studio via **Cloudflare Tunnel** or **Synology Reverse Proxy + Let's Encrypt**.

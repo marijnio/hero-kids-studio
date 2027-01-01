@@ -161,6 +161,24 @@ describe('Dutch first-launch auto-seeding & filesystem store', () => {
     expect(existsSync(path.join(tempDir, 'assets', 'swamp-golem.png'))).toBe(true);
   });
 
+  it('auto-seeds when CAMPAIGN_DIR already exists empty or with NAS metadata only, without overwriting existing config', async () => {
+    await fs.mkdir(path.join(tempDir, '@eaDir'), { recursive: true });
+    await fs.writeFile(path.join(tempDir, '.DS_Store'), '');
+
+    const seeded = await getCampaignIndex();
+    expect(seeded.config.campaign_title).toBe('De Kronieken van het Fluistermoeras');
+    expect(existsSync(path.join(tempDir, 'config.yaml'))).toBe(true);
+
+    // Ensure subsequent calls never overwrite an existing config.yaml
+    await writeConfig({
+      campaign_title: 'Mijn Eigen NAS Campagne',
+      art_style_prompt: 'eigen stijl',
+      active_heroes: ['leo-the-knight'],
+    });
+    const reloaded = await getCampaignIndex();
+    expect(reloaded.config.campaign_title).toBe('Mijn Eigen NAS Campagne');
+  });
+
   it('persists frontmatter/markdown edits and reflects external disk edits immediately', async () => {
     await getCampaignIndex();
     await saveDoc(

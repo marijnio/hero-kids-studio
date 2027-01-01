@@ -11,6 +11,7 @@ import {
   Compass,
   Feather,
   HelpCircle,
+  LogOut,
   Map as MapIcon,
   Menu,
   Printer,
@@ -68,13 +69,21 @@ const NAV_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { index, aiStatus } = useCampaign();
+  const { index, aiStatus, authEnabled } = useCampaign();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [rulesDrawerOpen, setRulesDrawerOpen] = useState(false);
   const [query, setQuery] = useState('');
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      window.location.assign('/login');
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -284,7 +293,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* AI Provider Status Footer */}
-      <div className="p-3 border-t border-sand/80">
+      <div className="p-3 border-t border-sand/80 space-y-1">
         <Link
           href="/settings"
           onClick={() => setMobileOpen(false)}
@@ -311,9 +320,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
         </Link>
+        {authEnabled && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-sand/45 hover:text-ink transition-colors ${
+              collapsed && !isMobile ? 'justify-center' : ''
+            }`}
+            title="Uitloggen"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            {(!collapsed || isMobile) && <span>Uitloggen</span>}
+          </button>
+        )}
       </div>
     </div>
   );
+
+  if (pathname === '/login') {
+    return <>{children}</>;
+  }
 
   return (
     <div className="min-h-screen flex print-reset">

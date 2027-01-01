@@ -1,12 +1,14 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import type { AiStatus, CampaignIndex } from '@/lib/campaign/types';
 import type { DocCategory } from '@/lib/campaign/paths';
 
 interface CampaignContextValue {
   index: CampaignIndex | null;
   aiStatus: AiStatus | null;
+  authEnabled: boolean;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<CampaignIndex | null>;
@@ -20,8 +22,10 @@ interface CampaignContextValue {
 const CampaignContext = createContext<CampaignContextValue | null>(null);
 
 export function CampaignProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [index, setIndex] = useState<CampaignIndex | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [authEnabled, setAuthEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createModalCategory, setCreateModalCategory] = useState<DocCategory | null>(null);
@@ -49,6 +53,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       }
       setIndex(data.index);
       setAiStatus(data.aiStatus);
+      setAuthEnabled(Boolean(data.authEnabled));
       setError(null);
       return data.index;
     } catch (err) {
@@ -60,6 +65,9 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (pathname === '/login') {
+      return;
+    }
     let cancelled = false;
     fetch('/api/campaign', { cache: 'no-store' })
       .then(async (res) => {
@@ -68,6 +76,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           setIndex(data.index);
           setAiStatus(data.aiStatus);
+          setAuthEnabled(Boolean(data.authEnabled));
           setError(null);
         }
       })
@@ -82,7 +91,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [pathname]);
 
   const openCreateModal = useCallback((category: DocCategory) => {
     setCreateModalCategory(category);
@@ -97,7 +106,8 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       value={{
         index,
         aiStatus,
-        loading,
+        authEnabled,
+        loading: pathname === '/login' ? false : loading,
         error,
         refresh,
         createModalCategory,

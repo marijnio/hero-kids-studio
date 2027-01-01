@@ -1,8 +1,32 @@
 import fs from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { dump as yamlDump } from 'js-yaml';
 import { CATEGORY_DIRS, getCampaignRoot, resolveCampaignPath } from './paths';
+
+const IGNORED_ENTRIES = new Set([
+  '@eaDir',
+  '.DS_Store',
+  'Thumbs.db',
+  '.gitkeep',
+  '#recycle',
+  'desktop.ini',
+]);
+
+function isCampaignInitialized(root: string): boolean {
+  if (!existsSync(root)) {
+    return false;
+  }
+  if (existsSync(path.join(root, 'config.yaml'))) {
+    return true;
+  }
+  try {
+    const entries = readdirSync(root);
+    return entries.some((name) => !IGNORED_ENTRIES.has(name));
+  } catch {
+    return true;
+  }
+}
 
 const seedPromises = new Map<string, Promise<void>>();
 
@@ -498,7 +522,7 @@ async function copySeedAssets(targetAssetsDir: string): Promise<void> {
 
 async function runSeed(): Promise<void> {
   const root = getCampaignRoot();
-  if (existsSync(root)) {
+  if (isCampaignInitialized(root)) {
     return;
   }
 
@@ -524,7 +548,7 @@ async function runSeed(): Promise<void> {
 
 export async function ensureCampaignSeeded(): Promise<void> {
   const root = getCampaignRoot();
-  if (existsSync(root)) {
+  if (isCampaignInitialized(root)) {
     return;
   }
   let promise = seedPromises.get(root);

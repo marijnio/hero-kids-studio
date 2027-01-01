@@ -1,0 +1,122 @@
+# Deploying Hero Kids Studio on Synology NAS (Container Manager)
+
+This guide walks through running **Hero Kids Studio** in Synology **Container Manager** and exposing it securely to the internet.
+
+> **Important:** Before making the app reachable from the internet, always set a strong `STUDIO_PASSWORD` in your `.env` file so all pages, API endpoints, and uploaded artwork require authentication.
+
+---
+
+## 1. Prerequisites
+
+- A Synology NAS running **DSM 7.2+** with **Container Manager** installed from Package Center.
+- Either:
+  - A domain managed in **Cloudflare** (recommended — **Option A**, no router port forwarding required), **or**
+  - A **Synology DDNS** hostname (or custom domain) with ports `80`/`443` forwarded to your NAS (**Option B**).
+
+---
+
+## 2. Copy the Project & Campaign Data to Your NAS
+
+1. Open **File Station** on your Synology NAS.
+2. Create the folder `/volume1/docker/hero-kids-studio`.
+3. Copy this repository into `/volume1/docker/hero-kids-studio` (you can omit `node_modules`, `.next`, `.git`, and `uploads`).
+4. **If you already have local campaign data:** copy your existing `./campaign/` folder to:
+   ```text
+   /volume1/docker/hero-kids-studio/campaign
+   ```
+   If you leave `campaign/` empty (or do not create it yet), Hero Kids Studio automatically seeds the starter campaign on first launch—even if Synology adds `@eaDir` or `.DS_Store` metadata files.
+
+---
+
+## 3. Configure `.env`
+
+1. In `/volume1/docker/hero-kids-studio`, copy `.env.docker.example` to `.env`.
+2. Edit `.env` and fill in:
+   - `STUDIO_PASSWORD` — choose a strong passphrase for internet access.
+   - `STUDIO_AUTH_SECRET` — optional random string (e.g. from `openssl rand -hex 32`).
+   - `PUID` / `PGID` — the Synology user/group IDs that should own files in `./campaign`. To check yours, SSH into the NAS and run `id`. (Typical DSM defaults are `PUID=1026` and `PGID=100`.)
+   - `STUDIO_PORT` — defaults to `3000` (change if port `3000` is already in use on your NAS).
+   - Optional AI keys (`OPENAI_API_KEY` or `GEMINI_API_KEY`).
+
+> **Note:** `AUTH_COOKIE_SECURE=auto` automatically marks login cookies `Secure` when accessed over HTTPS (via Cloudflare Tunnel or DSM Reverse Proxy) while still allowing plain HTTP testing on your local LAN (e.g. `http://nas-ip:3000`).
+
+---
+
+## 4. Create the Project in Container Manager
+
+1. Open **Container Manager** in DSM.
+2. Go to **Project** → **Create**.
+3. Fill in:
+   - **Project name:** `hero-kids-studio`
+   - **Path:** `/volume1/docker/hero-kids-studio`
+   - **Source:** Choose **Use existing docker-compose.yml** (Container Manager automatically detects `compose.yaml`).
+4. Click **Next** through Web Station settings (no Web Station portal needed).
+5. Click **Done** to build and start the container.
+6. Verify locally by opening `http://<NAS-IP>:3000` (or your chosen `STUDIO_PORT`). You should see the login screen when `STUDIO_PASSWORD` is set.
+
+The health endpoint is available at `http://<NAS-IP>:3000/api/health` (always unauthenticated for Docker healthchecks).
+
+---
+
+## 5. Expose to the Internet
+
+### Option A: Cloudflare Tunnel (Recommended)
+
+No router port forwarding, no exposed NAS IP, automatic HTTPS, and works even behind CGNAT.
+
+1. In the **Cloudflare Zero Trust** dashboard, go to **Networks → Tunnels → Create a tunnel**.
+2. Choose **Cloudflared**, name it (e.g. `hero-kids-studio`), and copy the **tunnel token**.
+3. Under **Public Hostname**, add:
+   - **Subdomain / Domain:** e.g. `herokids.yourdomain.com`
+   - **Service Type:** `HTTP`
+   - **URL:** `hero-kids-studio:3000` *(uses the Docker service name on the shared Compose network)*
+4. On your NAS, edit `/volume1/docker/hero-kids-studio/.env`:
+   ```env
+   COMPOSE_PROFILES=tunnel
+   CLOUDFLARE_TUNNEL_TOKEN=<your-token-here>
+   ```
+5. In **Container Manager → Project → hero-kids-studio → Action → Build / Restart**.
+   The `hero-kids-cloudflared` container will start alongside `hero-kids-studio` and connect securely to Cloudflare.
+6. *(Optional extra lock)* Add a **Cloudflare Access** policy in front of the hostname (e.g. email OTP) for a second layer of authentication.
+
+### Option B: Synology Reverse Proxy + DDNS + Let's Encrypt
+
+1. **DDNS:** DSM **Control Panel → External Access → DDNS → Add** (e.g. `myname.synology.me`).
+2. **Router Port Forwarding:** Forward TCP ports `80` (for Let's Encrypt renewal) and `443` (HTTPS) to your Synology NAS LAN IP. **Do not** forward port `3000`.
+3. **Reverse Proxy:** DSM **Control Panel → Login Portal → Advanced → Reverse Proxy → Create**:
+   - **Source:** Protocol `HTTPS`, Hostname `herokids.myname.synology.me`, Port `443`, enable **HSTS**.
+   - **Destination:** Protocol `HTTP`, Hostname `localhost`, Port `3000` *(or your `STUDIO_PORT`)*.
+   - **Custom Header tab:** Click **Create → WebSocket** (optional, harmless and helpful if needed in future).
+4. **TLS Certificate:** DSM **Control Panel → Security → Certificate → Add → Add a new certificate → Get a certificate from Let's Encrypt** for `herokids.myname.synology.me`.
+   Then click **Settings** and assign that certificate to your reverse proxy rule.
+
+---
+
+## 6. Optional: Pre-Building the Image on a Mac or PC
+
+If your NAS has limited RAM/CPU for building Next.js images, build on a desktop with Docker and transfer the image:
+
+```bash
+# On Apple Silicon Mac targeting an Intel/AMD64 Synology NAS:
+docker buildx build --platform linux/amd64 -t hero-kids-studio:latest --load .
+docker save hero-kids-studio:latest | gzip > hero-kids-studio.tar.gz
+```
+
+Upload `hero-kids-studio.tar.gz` to your NAS and import it in **Container Manager → Image → Action → Import → Add from file**. Then run the project (Container Manager will reuse the local `hero-kids-studio:latest` image; you can also comment out `build: .` in `compose.yaml`).
+
+---
+
+## 7. Backups & Updates
+
+- **Backup:** Include `/volume1/docker/hero-kids-studio/campaign` in your **Hyper Backup** task. Every Markdown doc, YAML map, config file, and uploaded image lives inside that folder.
+- **Update:** Copy the updated source files over `/volume1/docker/hero-kids-studio` (never overwrite `campaign/` or `.env`), then in **Container Manager → Project → hero-kids-studio → Action → Build**.
+
+---
+
+## 8. Troubleshooting
+
+- **Login loop over HTTP on LAN:** If `AUTH_COOKIE_SECURE=true` is forced while accessing via `http://`, browsers refuse to send the cookie. Set `AUTH_COOKIE_SECURE=auto` (recommended) or `false` for plain-HTTP LAN testing.
+- **Permission denied writing to `/data/campaign`:** Verify `PUID` and `PGID` in `.env` match your NAS user (`id` over SSH), and restart the container so `docker-entrypoint.sh` updates ownership.
+- **502 Bad Gateway behind Synology Reverse Proxy:** Check that `hero-kids-studio` is healthy in Container Manager and that the Reverse Proxy destination port matches `STUDIO_PORT` in `.env`.
+- **Change password / log out everyone:** Update `STUDIO_PASSWORD` (and/or `STUDIO_AUTH_SECRET`) in `.env` and restart the container. Existing cookies immediately become invalid.
+- **Large image uploads failing:** Synology's Nginx default body size is usually large enough for the app's 10 MB upload limit, while Cloudflare Free plan caps request bodies at 100 MB.

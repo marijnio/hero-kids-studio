@@ -1,0 +1,50 @@
+services:
+  hero-kids-studio:
+    build: .
+    image: hero-kids-studio:latest
+    container_name: hero-kids-studio
+    restart: unless-stopped
+    ports:
+      - "${STUDIO_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+      TZ: "${TZ:-Europe/Amsterdam}"
+      PUID: "${PUID:-1026}"
+      PGID: "${PGID:-100}"
+      CAMPAIGN_DIR: /data/campaign
+      STUDIO_PASSWORD: "${STUDIO_PASSWORD:-}"
+      STUDIO_AUTH_SECRET: "${STUDIO_AUTH_SECRET:-}"
+      AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-auto}"
+      AI_PROVIDER: "${AI_PROVIDER:-auto}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_TEXT_MODEL: "${OPENAI_TEXT_MODEL:-gpt-4o-mini}"
+      OPENAI_IMAGE_MODEL: "${OPENAI_IMAGE_MODEL:-gpt-image-1}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_TEXT_MODEL: "${GEMINI_TEXT_MODEL:-gemini-2.5-flash}"
+      GEMINI_IMAGE_MODEL: "${GEMINI_IMAGE_MODEL:-gemini-nano-banana-3}"
+    volumes:
+      - ./campaign:/data/campaign
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: hero-kids-cloudflared
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:-}"
+    depends_on:
+      hero-kids-studio:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
