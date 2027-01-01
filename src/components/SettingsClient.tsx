@@ -7,17 +7,17 @@ import { useCampaign } from './CampaignProvider';
 
 const STYLE_PRESETS = [
   {
-    label: 'Warm Watercolor & Ink',
+    label: 'Warme Aquarel & Inkt',
     prompt:
       'warm watercolor and ink storybook illustration, clean white background, whimsical fantasy, crisp delicate dark brown ink linework, soft emerald and golden-amber washes',
   },
   {
-    label: 'Cozy Gouache Picture Book',
+    label: 'Knus Prentenboek (Gouache)',
     prompt:
       'cozy gouache children picture book illustration, clean white background, playful soft textures, rounded expressive silhouettes, warm lantern light',
   },
   {
-    label: 'Hand-Inked Paper Craft',
+    label: 'Handgetekend Kleurpotlood',
     prompt:
       'hand-inked pen and colored pencil tabletop RPG illustration, clean white background, crisp outlines, vibrant storybook fantasy palette',
   },
@@ -44,17 +44,17 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          campaign_title: title.trim() || 'Hero Kids Campaign',
+          campaign_title: title.trim() || 'Hero Kids Campagne',
           art_style_prompt: artPrompt.trim(),
           active_heroes: activeHeroes,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not save config.');
+      if (!res.ok) throw new Error(data.error || 'Kon instellingen niet opslaan.');
       await refresh();
-      showToast('Saved ./campaign/config.yaml');
+      showToast('Opgeslagen: ./campaign/config.yaml');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Save failed.', 'error');
+      showToast(err instanceof Error ? err.message : 'Opslaan mislukt.', 'error');
     } finally {
       setSaving(false);
     }
@@ -64,7 +64,7 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
     <form onSubmit={handleSave} className="rounded-2xl border border-sand bg-cream p-6 space-y-6">
       <div>
         <label className="block text-xs font-bold uppercase tracking-wide text-ink-muted mb-1.5">
-          Campaign Title
+          Campagnetitel
         </label>
         <input
           type="text"
@@ -78,7 +78,7 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
         <div className="flex items-center gap-2">
           <Palette className="w-4 h-4 text-amber-brand" />
           <label className="text-xs font-bold uppercase tracking-wide text-ink-muted">
-            Locked Global Art Style Prompt
+            Vaste Algemene Tekenstijl-prompt
           </label>
         </div>
         <textarea
@@ -88,7 +88,7 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
           className="w-full rounded-xl border border-sand bg-white p-3 text-sm text-ink leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-brand/35"
         />
         <div className="flex flex-wrap gap-2">
-          <span className="text-[11px] font-semibold text-ink-soft self-center">Presets:</span>
+          <span className="text-[11px] font-semibold text-ink-soft self-center">Voorinstellingen:</span>
           {STYLE_PRESETS.map((preset) => (
             <button
               key={preset.label}
@@ -106,7 +106,7 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
         <div className="flex items-center gap-2">
           <Shield className="w-4 h-4 text-indigo-brand" />
           <label className="text-xs font-bold uppercase tracking-wide text-ink-muted">
-            Active Party Heroes (injected into Story AI context &amp; Dashboard)
+            Actieve Helden (voor Dashboard &amp; AI-verhaalcontext)
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -138,7 +138,7 @@ function SettingsForm({ index }: { index: CampaignIndex }) {
           className="inline-flex items-center gap-2 rounded-xl bg-amber-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-deep disabled:opacity-60 shadow-xs"
         >
           <Save className="w-4 h-4" />
-          {saving ? 'Saving...' : 'Save config.yaml'}
+          {saving ? 'Opslaan...' : 'config.yaml opslaan'}
         </button>
       </div>
     </form>
@@ -152,12 +152,12 @@ export function SettingsClient() {
     <div className="max-w-4xl mx-auto px-5 md:px-8 py-7 space-y-6">
       <div>
         <div className="text-xs font-bold uppercase tracking-widest text-amber-brand">
-          Global Configuration · ./campaign/config.yaml
+          Algemene Instellingen · ./campaign/config.yaml
         </div>
-        <h1 className="font-display text-3xl font-semibold text-ink">Campaign Settings</h1>
+        <h1 className="font-display text-3xl font-semibold text-ink">Instellingen</h1>
         <p className="text-sm text-ink-muted mt-1">
-          Lock your campaign&apos;s visual identity so every generated hero, NPC, creature, and
-          item shares one cohesive illustration style.
+          Zet de vaste tekenstijl van je campagne vast zodat elke held, personage, monster en
+          voorwerp dezelfde visuele sfeer krijgt.
         </p>
       </div>
 
@@ -170,13 +170,12 @@ export function SettingsClient() {
         />
       )}
 
-      {/* AI Provider Status Card */}
       <section className="rounded-2xl border border-sand bg-cream p-6 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-brand" />
             <h2 className="font-display text-lg font-semibold text-ink">
-              AI &amp; Image Provider Status
+              Status AI- &amp; Afbeeldingsprovider
             </h2>
           </div>
           <span
@@ -187,41 +186,41 @@ export function SettingsClient() {
             }`}
           >
             {aiStatus?.textConfigured
-              ? `Active: ${aiStatus.provider === 'openai' ? 'OpenAI' : 'Google Gemini'}`
-              : 'Not Configured (Local Mode)'}
+              ? `Actief: ${aiStatus.provider === 'openai' ? 'OpenAI' : 'Google Gemini'}`
+              : 'Niet ingesteld (Lokale modus)'}
           </span>
         </div>
 
         {aiStatus?.textConfigured ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="rounded-xl bg-parchment border border-sand p-3">
-              <div className="text-ink-soft font-semibold uppercase text-[10px]">Text Model</div>
+              <div className="text-ink-soft font-semibold uppercase text-[10px]">Tekstmodel</div>
               <div className="font-mono font-semibold text-ink mt-0.5">{aiStatus.textModel}</div>
             </div>
             <div className="rounded-xl bg-parchment border border-sand p-3">
-              <div className="text-ink-soft font-semibold uppercase text-[10px]">Image Model</div>
+              <div className="text-ink-soft font-semibold uppercase text-[10px]">Afbeeldingsmodel</div>
               <div className="font-mono font-semibold text-ink mt-0.5">{aiStatus.imageModel}</div>
             </div>
           </div>
         ) : (
           <div className="space-y-2.5 text-xs text-ink-muted leading-relaxed">
             <p>
-              Hero Kids Campaign Studio runs completely offline with zero keys required. To enable
-              AI brainstorming, recap parsing, and automatic custom artwork, create{' '}
-              <code className="bg-linen px-1.5 py-0.5 rounded font-mono">.env.local</code> in the
-              project root (see <code className="bg-linen px-1.5 py-0.5 rounded font-mono">.env.local.example</code>):
+              Hero Kids Campagnestudio werkt volledig offline zonder API-sleutels. Wil je live
+              AI-brainstorms, de verslag-parser en automatische illustraties gebruiken? Maak dan{' '}
+              <code className="bg-linen px-1.5 py-0.5 rounded font-mono">.env.local</code> aan in de
+              projectmap (zie <code className="bg-linen px-1.5 py-0.5 rounded font-mono">.env.local.example</code>):
             </p>
-            <pre className="rounded-xl bg-[#23272e] text-[#f3ede0] p-4 font-mono text-[11px] overflow-x-auto">{`# Option A: OpenAI
+            <pre className="rounded-xl bg-[#23272e] text-[#f3ede0] p-4 font-mono text-[11px] overflow-x-auto">{`# Optie A: OpenAI
 OPENAI_API_KEY=sk-...
 OPENAI_TEXT_MODEL=gpt-4o-mini
 OPENAI_IMAGE_MODEL=gpt-image-1
 
-# Option B: Google Gemini
+# Optie B: Google Gemini
 GEMINI_API_KEY=...
 GEMINI_TEXT_MODEL=gemini-2.5-flash
 GEMINI_IMAGE_MODEL=imagen-3.0-generate-002`}</pre>
             <p className="text-[11px] text-ink-soft">
-              Restart the server after updating <code>.env.local</code>.
+              Herstart de server na het opslaan van <code>.env.local</code>.
             </p>
           </div>
         )}

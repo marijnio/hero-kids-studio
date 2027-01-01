@@ -3,6 +3,12 @@
 import React from 'react';
 import type { CampaignDoc } from '@/lib/campaign/types';
 
+export interface StandeeInstance {
+  doc: CampaignDoc;
+  copyNumber?: number; // 1, 2, 3... when printing multiple copies of same monster
+  key: string;
+}
+
 function chunkArray<T>(items: T[], size: number): T[][] {
   const pages: T[][] = [];
   for (let i = 0; i < items.length; i += size) {
@@ -12,48 +18,54 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 }
 
 export function PrintStandeesSheet({
-  docs,
+  items,
   paper,
 }: {
-  docs: CampaignDoc[];
+  items: StandeeInstance[];
   paper: 'a4' | 'letter';
 }) {
-  if (docs.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-sand-strong bg-cream p-10 text-center text-sm text-ink-muted">
-        Select one or more heroes, NPCs, or creatures above to generate foldable paper standees.
+        Selecteer hierboven één of meer helden, personages of monsters voor opvouwbare papieren
+        miniaturen.
       </div>
     );
   }
 
-  const pages = chunkArray(docs, 4);
+  const pages = chunkArray(items, 4);
   const pageClass = paper === 'a4' ? 'max-w-[210mm]' : 'max-w-[8.5in]';
 
   return (
     <div className="space-y-8 print-reset">
-      {pages.map((pageDocs, pageIdx) => (
+      {pages.map((pageItems, pageIdx) => (
         <section
           key={pageIdx}
           className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm p-5 print:p-0 space-y-4`}
         >
           <div className="flex items-center justify-between text-[10px] text-ink-muted border-b border-sand pb-1.5">
             <span className="font-semibold">
-              Foldable Paper Standees — Cut along dashed outer border, fold firmly along the center line, tape bottom tabs together.
+              Opvouwbare Papieren Miniaturen — Knip langs de gestippelde rand, vouw stevig over de middellijn en plak de voetjes samen.
             </span>
-            <span className="font-mono">Page {pageIdx + 1}</span>
+            <span className="font-mono">Pagina {pageIdx + 1}</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 items-start">
-            {pageDocs.map((doc) => {
+            {pageItems.map(({ doc, copyNumber, key }) => {
               const img = typeof doc.frontmatter.image === 'string' ? doc.frontmatter.image : '';
               return (
                 <div
-                  key={`${doc.category}-${doc.slug}`}
+                  key={key}
                   className="cut-guide print-avoid-break mx-auto w-[42mm] bg-white flex flex-col items-stretch overflow-hidden"
                 >
-                  {/* Top Base Tab (folds back) */}
-                  <div className="h-[10mm] border-b border-dashed border-sand-strong flex items-center justify-center text-[7px] uppercase tracking-wider text-ink-soft bg-parchment/50 rotate-180">
-                    ▲ Fold &amp; Glue/Tape Base
+                  {/* Top Base Tab (back side) */}
+                  <div className="h-[11mm] border-b border-dashed border-sand-strong flex items-center justify-center gap-1 text-[7px] uppercase tracking-wider text-ink-soft bg-parchment/50 rotate-180">
+                    {copyNumber !== undefined && (
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-ink text-[8px] font-bold text-ink">
+                        {copyNumber}
+                      </span>
+                    )}
+                    <span>▲ Vouw &amp; plak voetje</span>
                   </div>
 
                   {/* Inverted Back Side */}
@@ -62,11 +74,11 @@ export function PrintStandeesSheet({
                       {img ? (
                         <img
                           src={img}
-                          alt={`${doc.displayTitle} back`}
+                          alt={`${doc.displayTitle} achterkant`}
                           className="max-h-full max-w-full object-contain"
                         />
                       ) : (
-                        <span className="text-[9px] text-ink-soft italic">No art</span>
+                        <span className="text-[9px] text-ink-soft italic">Geen illustratie</span>
                       )}
                     </div>
                     <div className="w-full text-center border-t border-sand/60 pt-1">
@@ -79,7 +91,7 @@ export function PrintStandeesSheet({
                   {/* Center Tent Fold Line */}
                   <div className="fold-guide relative py-0.5 text-center bg-linen/40">
                     <span className="text-[7px] font-mono uppercase tracking-widest text-ink-muted">
-                      ✂ Fold Here (Top)
+                      ✂ Vouw hier (boven)
                     </span>
                   </div>
 
@@ -89,11 +101,11 @@ export function PrintStandeesSheet({
                       {img ? (
                         <img
                           src={img}
-                          alt={`${doc.displayTitle} front`}
+                          alt={`${doc.displayTitle} voorkant`}
                           className="max-h-full max-w-full object-contain"
                         />
                       ) : (
-                        <span className="text-[9px] text-ink-soft italic">No art</span>
+                        <span className="text-[9px] text-ink-soft italic">Geen illustratie</span>
                       )}
                     </div>
                     <div className="w-full text-center border-t border-sand/60 pt-1">
@@ -103,9 +115,14 @@ export function PrintStandeesSheet({
                     </div>
                   </div>
 
-                  {/* Bottom Base Tab */}
-                  <div className="h-[10mm] border-t border-dashed border-sand-strong flex items-center justify-center text-[7px] uppercase tracking-wider text-ink-soft bg-parchment/50">
-                    ▼ Fold &amp; Glue/Tape Base
+                  {/* Bottom Base Tab (front side) */}
+                  <div className="h-[11mm] border-t border-dashed border-sand-strong flex items-center justify-center gap-1 text-[7px] uppercase tracking-wider text-ink-soft bg-parchment/50">
+                    {copyNumber !== undefined && (
+                      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-ink text-[8px] font-bold text-ink">
+                        {copyNumber}
+                      </span>
+                    )}
+                    <span>▼ Vouw &amp; plak voetje</span>
                   </div>
                 </div>
               );

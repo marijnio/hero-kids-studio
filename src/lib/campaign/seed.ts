@@ -7,7 +7,7 @@ import { CATEGORY_DIRS, getCampaignRoot, resolveCampaignPath } from './paths';
 const seedPromises = new Map<string, Promise<void>>();
 
 const SAMPLE_CONFIG = {
-  campaign_title: 'The Whispering Fen Chronicles',
+  campaign_title: 'De Kronieken van het Fluistermoeras',
   art_style_prompt:
     'warm watercolor and ink storybook illustration, clean white background, whimsical fantasy, crisp delicate dark brown ink linework, soft emerald and golden-amber washes',
   active_heroes: ['leo-the-knight', 'mira-the-ember-mage'],
@@ -17,84 +17,77 @@ const SAMPLE_FILES: Array<{ relativePath: string; content: string }> = [
   {
     relativePath: 'rules/core-overview.md',
     content: `---
-title: Hero Kids Core Rules Overview
+title: Hero Kids Basisregels — Sneloverzicht
 category: core
 tags:
-  - rules
-  - quick-reference
+  - regels
+  - naslagwerk
 ---
 
-# Hero Kids Core Rules — Quick Reference
+# Hero Kids Basisregels — Sneloverzicht
 
-*Hero Kids* uses fast, kid-friendly **6-sided dice pools (d6)**. You never add the dice together — just compare each side's **single highest die**!
+*Hero Kids* gebruikt snelle, kindvriendelijke **zeskantige dobbelstenen (d6)**. Je telt de dobbelstenen **nooit** bij elkaar op — alleen de **hoogste enkele steen** telt!
 
-## Core Dice Rolls
-- **Attack vs. Defense:** The attacker rolls their **Melee**, **Ranged**, or **Magic** dice pool. The defender rolls their **Armor** dice pool.
-- **Highest Die Wins:** Compare the single highest die rolled by each side. **Ties go to the attacker!**
-- **Damage:** Every normal hit deals **1 Health box** of damage (unless a special move or item says otherwise).
-- **Special Checks:** Use the closest pool for skill checks (climbing = Melee, sneaking/spotting = Ranged, reading runes = Magic). Roll **1d6** if no pool applies, or **2d6** if a hero's trait helps.
+## De 4 Poelen & Bereik
+- **Handwapen (Kracht):** aangrenzende doelen (+1 d6 tegen een gevallen doel).
+- **Afstand (Behendigheid):** doelen tot **6 velden** ver met vrije zichtlijn (−1 d6 aangrenzend).
+- **Magie (Intelligentie):** doelen tot **4 velden** ver met vrije zichtlijn.
+- **Verdediging:** verdedigen tegen elke binnenkomende aanval.
+- **Gelijkspel wint de aanvaller!** Elke normale treffer doet **1 schade**.
 
-## Health Boxes (Heroes & Monsters)
-Heroes have **4 Health Boxes**:
-1. **Uninjured** (full health)
-2. **Bruised** (1 damage)
-3. **Hurt** (2 damage)
-4. **KO'd** (3rd hit knocks the hero out until healed!)
+## Levenskracht-vakken (rechts → links afstrepen)
+- **Zwak monster (volgeling):** \`[KO]\` (1 vak)
+- **Normaal monster:** \`[KO] [Gewond]\` (2 vakken)
+- **Held / Sterk monster:** \`[KO] [Gewond] [Gekneusd]\` (3 vakken)
+- **Baas:** \`[KO] [Gewond] [Gekneusd] [Geschaafd]\` (4 vakken)
 
-*Tip:* Print 3×3 cards from the Print Studio to get blank checkboxes right on each hero and monster card.
+## Bekwaamheidstoetsen
+Rol **1 basis-d6 + relevante poel + 1 extra d6** (als een *Vaardigheid* of *Bezitting* helpt):
+- **Makkelijk:** 4 · **Normaal:** 5 · **Moeilijk:** 6
 
-## On Your Turn
-Each hero gets **1 Move** (up to 4 squares) and **1 Action**:
-- **Attack** (Melee, Ranged, or Magic)
-- **Use an Item** (like [[frost-boomerang]] or [[glowing-berry-potion]])
-- **Special Move** (unique hero ability)
-- **Help a Friend** (give an ally +1 bonus die on their next roll)
-- **Heal** (drink a potion or spend a calm turn catching your breath)
+## Genezing
+- **Toverdrank (1 actie):** herstelt **alle** levenskracht (of wekt een KO-held).
+- **Uitrusten na een gevecht:** verwijdert **1 schade** (KO → Gewond → Gekneusd → heel).
 
-> For table tweaks and custom rewards, always check [[house-rules]] before generating new monsters or treasure!
+> Bekijk ook het tabblad **Spelregels** in de studio voor de volledige Woordenlijst, alle 10 Vaardigheden en de interactieve Bekwaamheidstoets-calculator! En check [[house-rules]] voor onze eigen tafelregels.
 `,
   },
   {
     relativePath: 'rules/house-rules.md',
     content: `---
-title: DM House Rules & Tweaks
+title: Huisregels van onze Speltafel
 category: house-rule
 tags:
-  - house-rule
+  - huisregel
   - homebrew
   - ai-context
 ---
 
-# House Rules — The Whispering Fen Table
+# Huisregels — Fluistermoeras Speltafel
 
-*These rules are automatically injected into the AI Writers' Room when generating new creatures, items, or encounters.*
+*Deze huisregels worden automatisch meegegeven aan de AI Schrijfkamer bij het bedenken van nieuwe monsters, voorwerpen en ontmoetingen.*
 
-## 1. Heroic Star Tokens (Kid Confidence Rule)
-- Every player starts each session with **1 wooden Star Token**.
-- Spending a Star Token lets a hero **re-roll all dice** on a failed roll OR add **+1 die** to a creative stunt (swinging on a vine, befriending a cranky goblin like [[snaggle-the-goblin]], etc.).
-- Players earn a new Star Token whenever they show great teamwork or solve a puzzle without fighting.
+## 1. Heldenster-fiches (Zelfvertrouwen-regel)
+- Elke speler begint elke sessie met **1 houten Ster-fiche**.
+- Een Ster uitgeven betekent: **alle dobbelstenen opnieuw gooien** bij een misser ÓF **+1 extra d6** bij een creatieve stunt (zoals vriendschap sluiten met [[snaggle-the-goblin]]).
+- Spelers verdienen een nieuw fiche door goed samen te werken of een puzzel geweldloos op te lossen.
 
-## 2. Monster Balance Guidelines
-- **Regular minions** (like [[moss-goblin-raider]]): **2 Health**, highest attack pool **2d6**, Armor **1d6**.
-- **Mini-bosses / Guardians** (like [[swamp-golem]]): **4–5 Health**, highest attack pool **3d6**, Armor **2d6**, and **1 telegraphed special move** kids can dodge or outsmart!
-- Every creature must have a **non-combat way to win** (riddle, snack, shiny trade, or calming melody) noted in its Markdown body.
+## 2. Monsterbalans & Niet-Gewelddadige Oplossing
+- Volg de officiële schaling: volgeling 1 vak (\`KO\`), normaal monster 2 vakken, sterk monster 3 vakken, baas 4 vakken.
+- Elk monster krijgt bij voorkeur een **niet-gewelddadige uitweg** (raadsel, hapje, ruilhandel of slaapliedje) in de beschrijving.
 
-## 3. Potion Brewing & Loot
-- Defeated woodland monsters drop **1 quirky ingredient** (glowing moss, frog sparkle, warm ember pebble).
-- Between sessions, [[elder-bramble]] can brew 2 ingredients into a **1–2 use potion** (like [[glowing-berry-potion]]).
-- New magic items should have **simple, exciting effects** (1 sentence) and explicit **uses** (e.g., \`1 use\`, \`Once per encounter\`, or \`Always active\`).
+## 3. Toverdranken Brouwen
+- Verslagen monsters laten **1 grappig ingrediënt** achter (gloeiend mos, kikkervonk, warme eikel).
+- Tussen sessies brouwt [[elder-bramble]] van 2 ingrediënten een vers voorwerp (zoals [[glowing-berry-potion]]).
 
-## 4. Critical 6s Flourish
-- If a hero rolls **two or more 6s** on an attack, they trigger a **Heroic Flourish**: either deal **+1 bonus damage** OR push the target 2 squares into a fun hazard (mud puddle, lily pond, pile of leaves).
-
-## 5. Level-Up Bonus Dice
-- After every **3 played sessions**, each hero chooses **+1 permanent bonus die** to add to Melee, Ranged, Magic, or Armor (maximum pool of **4d6**).
+## 4. Dubbele 6-en Feestje
+- Rolt een held **twee of meer 6-en** op een aanval? Dan krijgt die een **Heldenzwaai**: +1 bonus-schade ÓF duw het doel 2 velden weg in een modderplas of bladerhoop!
 `,
   },
   {
     relativePath: 'sessions/01-the-goblin-bridge.md',
     content: `---
-title: The Goblin Bridge
+title: De Goblinbrug
 session_number: 1
 date: '2026-12-15'
 status: played
@@ -105,32 +98,32 @@ featured_entities:
   - moss-goblin-raider
   - frost-boomerang
 tags:
-  - bridge
+  - brug
   - goblins
   - starter
 ---
 
-# Session 1 — The Goblin Bridge
+# Sessie 1 — De Goblinbrug
 
-## Summary of What Happened
-[[leo-the-knight]] and [[mira-the-ember-mage]] set out from Willowbrook after [[elder-bramble]] noticed shiny lanterns vanishing from the road to the [[sunken-ruins]].
+## Wat er gebeurde
+[[leo-the-knight]] en [[mira-the-ember-mage]] trokken eropuit vanuit Wilgenbeek nadat [[elder-bramble]] merkte dat er lantaarns verdwenen op het pad naar de [[sunken-ruins]].
 
-At the old arched stone bridge, two mischievous [[moss-goblin-raider|Moss Goblin Raiders]] demanded "three shiny rocks or one really good joke" as a toll! Mira launched a harmless spark puff that startled the scouts, and Leo held the bridge while trading a brass whistle to win over their packmaster, [[snaggle-the-goblin]].
+Bij de oude stenen boogbrug eisten twee ondeugende [[moss-goblin-raider|Mosgoblin Rovers]] *"drie glimmende steentjes of één hele goede grap"* als tol! Mira liet een onschuldige vonkenpluim ontploffen waardoor de verkenners schrokken, en Leo ruilde een koperen fluitje om hun leider [[snaggle-the-goblin]] voor zich te winnen.
 
-## Key Discoveries
-- **[[snaggle-the-goblin]]** turned out to be friendly and terrified of a "big mossy stomper" waking up near the lily pond.
-- Behind the bridge arch, the heroes discovered a forgotten satchel containing the **[[frost-boomerang]]**.
-- Snaggle drew a crooked chalk arrow pointing northeast toward the [[sunken-ruins]] and promised to share his button stash if the heroes calm the pond guardian.
+## Belangrijke Ontdekkingen
+- **[[snaggle-the-goblin]]** bleek vriendelijk en doodsbenauwd voor een "grote bemoste stamper" bij de waterleliepoel.
+- Achter de brugboog vonden de helden een vergeten tas met de **[[frost-boomerang]]**.
+- Snaggle tekende een scheve krijtpijl richting de [[sunken-ruins]].
 
-## Open Plot Hooks
-- Who woke the giant [[swamp-golem]] guarding the sunken altar?
-- Snaggle heard a strange humming coming from the carved stone ruins at dusk.
+## Open Verhaallijnen
+- Wie heeft de grote [[swamp-golem]] bij het altaar wakker gemaakt?
+- Snaggle hoorde een vreemd gezoem uit de oude ruïnes bij schemering.
 `,
   },
   {
     relativePath: 'sessions/02-whispers-in-the-sunken-ruins.md',
     content: `---
-title: Whispers in the Sunken Ruins
+title: Gefluister in de Verzonken Ruïnes
 session_number: 2
 date: '2026-12-30'
 status: planned
@@ -143,284 +136,309 @@ featured_entities:
   - moss-goblin-raider
   - glowing-berry-potion
 tags:
-  - ruins
-  - boss-fight
-  - mystery
+  - ruines
+  - eindbaas
+  - mysterie
 ---
 
-# Session 2 — Whispers in the Sunken Ruins
+# Sessie 2 — Gefluister in de Verzonken Ruïnes
 
-## Opening Read-Aloud
-> *Morning mist curls around the mossy stones of the [[sunken-ruins]]. Across the lily-pad pond, something tall and stone-shouldered shifts with a gentle splash. Somewhere behind the crumbling archway, a tiny goblin waves a bright handkerchief for your attention.*
+## Introductie (Voorlezen)
+> *Ochtendmist krult rond de bemoste stenen van de [[sunken-ruins]]. Aan de overkant van de waterleliepoel beweegt iets groots met een zachte plons. Achter de vervallen boog zwaait een kleine goblin met een lantaarn.*
 
-## Planned Encounters (Map: [[sunken-ruins]])
-1. **Pin #1 — Stone Bridge Scouts:** Two [[moss-goblin-raider|Moss Goblin Raiders]] playing pebble-toss. They flee or help if offered berries or impressed with a joke.
-2. **Pin #2 — Snaggle's Hidey-Hole:** [[snaggle-the-goblin]] peeks out from the ruined archway and gifts the heroes a fresh [[glowing-berry-potion]] brewed from [[elder-bramble]]'s recipe.
-3. **Pin #3 — Lily Pond Awakening:** The [[swamp-golem]] rises when anyone splashes loudly or touches the carved altar before humming the river lullaby.
-4. **Pin #4 — Altar Clue:** Beneath the glowing runes sits an etched stone plate showing the missing lantern core.
+## Bijzonderheden (Plattegrond: [[sunken-ruins]])
+- **Pin #1 — Stenen Brug:** Twee [[moss-goblin-raider|Mosgoblin Rovers]] spelen kiezel-gooien. Met *Overtuigen* of eten zijn ze meteen vriendjes.
+- **Pin #2 — Snaggles Schuilplaats:** [[snaggle-the-goblin]] geeft de helden een [[glowing-berry-potion]] van [[elder-bramble]].
+- **Pin #3 — Waterleliepoel:** De [[swamp-golem]] wordt wakker als iemand hard spettert of het altaar aanraakt zonder het rivierliedje te neuriën.
+- **Pin #4 — Stenen Altaar:** Onder de oplichtende runen ligt een aanwijzing over de vermiste lantaarnkern.
 
-## Treasure & Rewards
-- **[[glowing-berry-potion]]** (from Snaggle or brewed from pond moss)
-- **Heroic Star Token** if the kids soothe the [[swamp-golem]] without reducing it to 0 Health!
-- 1 drop of **Singing Dew** (can be brewed per [[house-rules]]).
+## Bekwaamheidstoetsen
+- *Intelligentie (Oplettendheid), drempel 4:* Hoor de diepe hik van de [[swamp-golem]] onder het water.
+- *Intelligentie (Kennis), drempel 5:* Ontcijfer de runen van het rivierliedje bij het altaar.
 
-## Notes for the DM
-- Keep the tone playful and brave — let [[leo-the-knight]] block splashing mud waves while [[mira-the-ember-mage]] reads the glowing runes.
+## Monsters & Schaling
+- **1 held:** 1 × [[moss-goblin-raider]], 1 × [[swamp-golem]]
+- **2 helden:** 2 × [[moss-goblin-raider]], 1 × [[swamp-golem]]
+- **3–4 helden:** 3 × [[moss-goblin-raider]], 1 × [[swamp-golem]]
+
+## Tactieken & Uitkomst
+- De helden verdienen een extra **Heldenster** als ze de [[swamp-golem]] kalmeren zonder hem KO te slaan!
+- Daarna mogen ze **uitrusten** (1 schade herstellen) en een druppel *Zingende Dauw* meenemen voor [[house-rules|drankjes brouwen]].
 `,
   },
   {
     relativePath: 'entities/heroes/leo-the-knight.md',
     content: `---
-name: Leo the Knight
+name: Leo de Ridder
 type: hero
-melee: 3
+melee: 2
 ranged: 0
 magic: 0
 armor: 2
-health: 4
-special_move: 'Shield Guard: Jump beside a friend and block the next attack with +1 Armor die.'
+health: 3
+normal_attack: 'Snijdende Slag: Handwapen-aanval op een aangrenzend doel.'
+special_move: 'Wervelwind: Verdeel je dobbelstenen over meerdere aangrenzende doelen (min. 1 d6 per doel).'
+bonus_ability: 'Samenwerking: +1 extra d6 als je een doel aanvalt dat al is aangevallen door een metgezel sinds je laatste beurt.'
+skills:
+  - Overtuigen
+inventory:
+  - Toverdrank
+  - Toverdrank
+  - Eten
+special_traits: []
 has_3d_mini: true
 image: /api/assets/leo-the-knight.png
 tags:
-  - hero
-  - knight
-  - melee
+  - held
+  - ridder
+  - handwapen
   - starter
 ---
 
-# Leo the Knight
+# Leo de Ridder
 
-A cheerful, determined young defender wearing a bright red cape and carrying a round wooden shield painted with a golden star.
+Een vrolijke, vastberaden jonge beschermer in een rode cape met een rond houten schild waarop een gouden ster geschilderd is.
 
-## Personality & Roleplay Hooks
-- Always steps in front of smaller creatures and lost travelers.
-- Keeps three extra bandages and a peanut-butter biscuit in his belt pouch.
-- **Best Friend:** [[mira-the-ember-mage]] — they never leave Willowbrook without checking their pack twice.
+## Persoonlijkheid & Rollenspel-haakjes
+- Stapt altijd tussen gevaar en kleinere wezens of verdwaalde reizigers.
+- Bewaart drie pleisters en een pindakaaskoekje in zijn gordeltas.
+- **Beste vriendin:** [[mira-the-ember-mage]] — ze checken altijd twee keer hun rugzak voor vertrek.
 
-## Gear & Bonds
-- Trained by [[elder-bramble]] in fair-play knighthood ("A shield is for protecting, not showing off!").
-- Currently carrying a spare lucky button traded from [[snaggle-the-goblin]].
+## Banden
+- Opgeleid door [[elder-bramble]] (*"Een schild is om te beschermen, niet om mee op te scheppen!"*).
+- Draagt een geluksknoopje dat hij ruilde met [[snaggle-the-goblin]].
 `,
   },
   {
     relativePath: 'entities/heroes/mira-the-ember-mage.md',
     content: `---
-name: Mira the Ember Mage
+name: Mira de Vonkentovenaar
 type: hero
 melee: 0
-ranged: 1
-magic: 3
+ranged: 0
+magic: 2
 armor: 1
-health: 4
-special_move: 'Acorn Spark: Toss a dancing ember burst up to 4 squares to light torches or dazzle foes (3d6 Magic).'
+health: 3
+normal_attack: 'Vonkenbal: Magie-aanval op een doel tot 4 velden ver.'
+special_move: 'Eikelvonk: Val alle aangrenzende doelen aan met 1 dobbelsteen elk — vriend én vijand!'
+bonus_ability: 'Extra Kracht: Rol +1 extra aanvalsdobbelsteen zodra je schade hebt opgelopen.'
+skills:
+  - Kennis
+inventory:
+  - Toverdrank
+  - Toverdrank
+  - Kruiden
+special_traits: []
 has_3d_mini: true
 image: /api/assets/mira-the-ember-mage.png
 tags:
-  - hero
-  - mage
-  - magic
+  - held
+  - tovenaar
+  - magie
   - starter
 ---
 
-# Mira the Ember Mage
+# Mira de Vonkentovenaar
 
-A curious young spellcaster in a mossy pointed hat and cozy amber scarf whose oak staff holds a softly glowing ember acorn.
+Een nieuwsgierige jonge tovenares met een mosgroene puntmuts, warme barnsteensjaal en een eikenhouten staf met een zacht gloeiende eikel.
 
-## Personality & Roleplay Hooks
-- Loves sketching glowing runes, frogs, and funny goblin hats in her pocket notebook.
-- Her scarf puffs warm cinnamon smoke whenever she rolls a 6!
-- **Bond:** Teamed up with [[leo-the-knight]] to uncover the mystery of the [[sunken-ruins]].
+## Persoonlijkheid & Rollenspel-haakjes
+- Tekent graag gloeiende runen, kikkers en gekke goblinhoeden in haar zakboekje.
+- Haar sjaal puft warme kaneelrook uit zodra ze een 6 rolt!
+- **Teamgenoot:** Trekt er samen met [[leo-the-knight]] op uit naar de [[sunken-ruins]].
 
-## Spellbook Notes
-- Can gently warm wet boots, illuminate dark ruins, or read ancient carved letters near the altar.
-- Curious about testing the [[frost-boomerang]] alongside her acorn fire magic.
+## Spreukenboek
+- Kan natte laarzen drogen, donkere ruïnes verlichten en oude stenen letters lezen.
+- Nieuwsgierig om de [[frost-boomerang]] te combineren met haar vuurvonken!
 `,
   },
   {
     relativePath: 'entities/npcs/snaggle-the-goblin.md',
     content: `---
-name: Snaggle the Goblin
+name: Snaggle de Goblin
 type: npc
-role: Quirky Collector & reluctant guide
-attitude: Friendly (after trades)
+role: Eigenwijze Verzamelaar & Gids
+attitude: Vriendelijk (na ruilhandel)
 has_3d_mini: false
 image: /api/assets/snaggle-the-goblin.png
 tags:
-  - npc
+  - personage
   - goblin
-  - merchant
-  - fen
+  - koopman
 ---
 
-# Snaggle the Goblin
+# Snaggle de Goblin
 
-A tiny, earnest green goblin weighed down by an oversized patched backpack bursting with shiny buttons, bent spoons, brass keys, and soggy chalk maps.
+Een piepkleine, enthousiaste groene goblin met een veel te grote rugzak vol glimmende knopen, kromme lepels, koperen sleutels en verregende krijtkaartjes.
 
-## Voice & Mannerisms
-- Speaks in brisk, enthusiastic bursts: *"Oooh, shiny! Fair trade, yes-yes?"*
-- Counts treasure by tapping buttons against his tin mug.
-- Secretly scared of big frogs and thunder.
+## Stem & Maniertjes
+- Praat in snelle, vrolijke stootjes: *"Oooh, glimmend! Eerlijke ruil, ja-ja?"*
+- Telt zijn schatten door knopen tegen zijn tinnen mok te tikken.
+- Stiekem bang voor hele grote kikkers en onweer.
 
-## Roleplay Hooks
-- Knows secret dry stepping-stones across the [[sunken-ruins]].
-- Met the heroes during [[01-the-goblin-bridge]] and now tries to warn them about the grumpy [[swamp-golem]].
-- Willing to trade a [[glowing-berry-potion]] for a cool pebble, a silly story, or a shiny brass button.
+## Rollenspel-haakjes
+- Kent droge stapstenen dwars door de [[sunken-ruins]].
+- Ontmoette de helden tijdens [[01-the-goblin-bridge]] en wil graag een [[glowing-berry-potion]] ruilen tegen een mooi steentje of goed verhaal.
 `,
   },
   {
     relativePath: 'entities/npcs/elder-bramble.md',
     content: `---
-name: Elder Bramble
+name: Oudste Braam
 type: npc
-role: Village Elder & Potion Brewer
-attitude: Warm & Wise
+role: Dorpsoudste & Drankjesbrouwer
+attitude: Warm & Wijs
 has_3d_mini: false
 image: /api/assets/elder-bramble.png
 tags:
-  - npc
-  - willowbrook
+  - personage
   - mentor
-  - alchemy
+  - alchemie
 ---
 
-# Elder Bramble
+# Oudste Braam
 
-The kindly elder of Willowbrook, draped in a mossy hooded shawl and carrying a brass lantern that never blows out in the wind.
+De vriendelijke dorpsoudste van Wilgenbeek met een bemoste sjaal en een koperen lantaarn die zelfs in de storm niet uitwaait.
 
-## Voice & Mannerisms
-- Chuckles softly and taps his gnarled walking stick when thinking.
-- Gives kids warm spiced cider and simple riddles before every quest.
+## Stem & Maniertjes
+- Grinnikt zachtjes en tikt met zijn knoestige wandelstok wanneer hij nadenkt.
+- Schenkt warme appelcider en verzint simpele raadsels voor elk vertrek.
 
-## Services & Story Hooks
-- Brews monsters' quirky drops into useful potions per [[house-rules]] (like [[glowing-berry-potion]]).
-- First sent [[leo-the-knight]] and [[mira-the-ember-mage]] to investigate the vanishing lanterns near [[01-the-goblin-bridge]].
-- Knows the old lullaby that calms the [[swamp-golem]] — if the heroes ask nicely!
+## Diensten & Verhaalhaakjes
+- Brouwt vreemde monster-ingrediënten om tot toverdranken volgens [[house-rules]] (zoals [[glowing-berry-potion]]).
+- Kent het oude rivierliedje waarmee je de [[swamp-golem]] gerust kunt stellen.
 `,
   },
   {
     relativePath: 'entities/creatures/swamp-golem.md',
     content: `---
-name: Swamp Golem
+name: Moerasgolem
 type: creature
 melee: 3
 ranged: 1
 magic: 0
 armor: 2
-health: 5
-special_move: 'Mud Splash Slam: Slams the pond, soaking everyone within 2 squares (knocked back 1 square on a hit).'
+health: 4
+normal_attack: 'Modderklap: Handwapen-aanval op een aangrenzend doel.'
+special_move: 'Moddergolf: Slaat op het water — iedereen binnen 2 velden wordt 1 veld weggeduwd bij een treffer.'
+bonus_ability: 'Zwaar Steen: Magie en afstand tegen jou doen pas schade als de aanvaller minstens een 4 rolt, maar je kan niet harder dan 3 velden lopen.'
+skills: []
+inventory: []
+special_traits: []
 has_3d_mini: false
 image: /api/assets/swamp-golem.png
 tags:
   - monster
-  - boss
-  - fen
-  - construct
+  - baas
+  - moeras
 ---
 
-# Swamp Golem
+# Moerasgolem
 
-A towering, gentle-hearted giant built from stacked river stones, tangled roots, soft moss, and two blooming lily pads perched on its shoulders. Its glowing amber pebble eyes blink slowly like fireflies.
+Een torenhoge maar goedhartige reus van rivierkeien, verweven wortels, zacht mos en twee bloeiende waterlelies op zijn schouders.
 
-## Visual Description (For Art & Read-Aloud)
-Tall mossy boulder creature with woven vine arms, miniature pink lily pad flowers growing on its shoulders, round friendly stone jaw, warm golden glowing pebble eyes, standing knee-deep in fen water.
+## Uiterlijk (Voorlezen / Art)
+Grote ronde stenen kaak, gevlochten takkenarmen, zachtgroen mos, bloeiende roze waterlelies en warm gloeiende barnstenen oogjes.
 
-## Combat Tactics
-- Starts asleep beneath the lily-pad pond in the [[sunken-ruins]].
-- Uses **Mud Splash Slam** when startled, telegraphing the move for one full turn (*"It raises both giant mossy hands high over its head!"*).
-- Vulnerable to chilly effects like [[frost-boomerang]], which freezes its mud joints for 1 turn.
+## Tactieken
+- Slaapt onder de waterleliepoel in de [[sunken-ruins]].
+- Telegrafeert zijn **Moddergolf** één beurt van tevoren (*"Hij heft beide reuzenhanden hoog boven zijn hoofd!"*).
+- De [[frost-boomerang]] bevriest tijdelijk zijn moddergewrichten.
 
-## Non-Combat Solution (House Rule!)
-- The Swamp Golem isn't evil — it just has a **loud hiccup** and misses the old river song!
-- Heroes can calm it down by humming [[elder-bramble]]'s lullaby, stacking fallen stones neatly back on its shoulder, or sharing a sweet berry.
+## Niet-Gewelddadige Oplossing (Huisregel!)
+- De Moerasgolem is niet kwaadaardig — hij heeft gewoon de **hik** en mist het oude rivierliedje!
+- Zing [[elder-bramble]]'s slaapliedje, leg zijn gevallen stenen terug of geef hem een zoet besje.
 `,
   },
   {
     relativePath: 'entities/creatures/moss-goblin-raider.md',
     content: `---
-name: Moss Goblin Raider
+name: Mosgoblin Rover
 type: creature
 melee: 1
 ranged: 2
 magic: 0
 armor: 1
 health: 2
-special_move: 'Pebble Trick-Shot: Ricochets a smooth stone off a shield to bounce behind cover (2d6 Ranged).'
+normal_attack: 'Kiezelslingers: Afstandsaanval tot 6 velden ver (−1 d6 aangrenzend).'
+special_move: 'Trucschot: Stuitert een kiezel langs een schild om dekking te negeren.'
+bonus_ability: 'Sluipkampioen: Krijgt +1 d6 verdediging wanneer hij achter struiken of stenen staat.'
+skills:
+  - Sluipen
+inventory: []
+special_traits: []
 has_3d_mini: false
 image: /api/assets/moss-goblin-raider.png
 tags:
   - monster
   - goblin
-  - minion
-  - fen
+  - moeras
 ---
 
-# Moss Goblin Raider
+# Mosgoblin Rover
 
-Quick, giggling forest goblins dressed in stitched oak-leaf hoods and mossy capes. They prefer pranks, pebble slingshots, and dramatic retreats over serious fights.
+Vlugge, giechelende bosgoblins met een muts van gestikte eikenbladeren en een houten katapult vol gladde steentjes.
 
-## Visual Description (For Art & Read-Aloud)
-Mischievous small green goblin wearing an oversized leaf-patch hood, ragged moss cape, leather pouch full of round pebbles, holding a forked wooden slingshot with a cheeky grin.
-
-## Tactics & Quirks
-- Always hides behind bridge rails or fallen logs before slinging pebbles.
-- Surrenders immediately if the heroes beat them with a clever joke, share snacks, or tell [[snaggle-the-goblin]] to call them off.
-- Drops **1 shiny pebble or glowing moss clump** (useful for potion brewing under [[house-rules]]).
+## Tactieken & Eigenaardigheden
+- Verstoppen zich altijd achter brugleuningen of boomstammen.
+- Geven zich meteen over voor een sterke grap, lekker eten of op bevel van [[snaggle-the-goblin]].
+- Laten **1 glimmend steentje of gloeiend mosje** achter (handig volgens [[house-rules]]).
 `,
   },
   {
     relativePath: 'entities/items/frost-boomerang.md',
     content: `---
-name: Frost Boomerang
+name: Vorstboemerang
 type: item
-effect: 'Throw up to 4 squares (2d6 Ranged). Deals 1 damage and freezes a target’s feet in frost for 1 turn, then flies right back to your hand.'
-uses: Once per encounter
+item_kind: uitrusting
+effect: 'Gooi tot 4 velden ver (2 d6 Afstand). Doet 1 schade, bevriest de voeten van het doel 1 beurt en vliegt terug in je hand.'
+uses: 1× per ontmoeting
 image: /api/assets/frost-boomerang.png
 tags:
-  - treasure
-  - ranged
-  - frost
-  - weapon
+  - schat
+  - afstand
+  - ijs
 ---
 
-# Frost Boomerang
+# Vorstboemerang
 
-A smoothly carved pale ice-blue wooden boomerang wrapped with a warm brown leather grip and etched with swirling winter runes. Tiny sparkles of snow drift off its tip when swung.
+Een lichtblauw houten boemerangetje met leren handvat en fijne ijsrunen. Bij elke worp dwarrelen er kleine sneeuwvonkjes af.
 
-## Where It Was Found
-Discovered tucked behind the stone archway at the end of [[01-the-goblin-bridge]] (and marked on the [[sunken-ruins]] altar map!).
+## Vindplaats
+Gevonden achter de brugboog in [[01-the-goblin-bridge]] en aangeduid op de plattegrond van [[sunken-ruins]].
 
-## Fun Tabletop Uses
-- Freezes slippery stepping stones so heroes can cross the pond safely.
-- Chills the muddy joints of the [[swamp-golem]], buying an extra turn to calm it down.
+## Slim Gebruik
+- Bevriest wiebelige stapstenen zodat de helden veilig oversteken.
+- Remt de modderige gewrichten van de [[swamp-golem]] even af.
 `,
   },
   {
     relativePath: 'entities/items/glowing-berry-potion.md',
     content: `---
-name: Glowing Berry Potion
+name: Gloeiende Bessendrank
 type: item
-effect: 'Restore 2 Health boxes immediately and glow softly like a lantern for 10 minutes.'
-uses: 1 use
+item_kind: voorwerp
+effect: 'Herstelt direct alle levenskracht (of wekt een KO-held) en geeft 10 minuten zacht lantaarnlicht.'
+uses: 1 gebruik
 image: /api/assets/glowing-berry-potion.png
 tags:
-  - potion
-  - healing
-  - brewed
-  - treasure
+  - toverdrank
+  - genezing
+  - schat
 ---
 
-# Glowing Berry Potion
+# Gloeiende Bessendrank
 
-A round corked glass bottle tied with twine and a tiny dried leaf charm. Inside swirls a fizzy emerald-and-amber elixir filled with floating glowing berries.
+Een rond glazen flesje met kurk, touwtje en een gedroogd blad. Binnenin bruist een smaragdgroene en barnsteenkleurige bessenelixer.
 
-## Recipe Notes
-Brewed by [[elder-bramble]] using 2 fen ingredients under our [[house-rules]] potion system. Tastes like warm apple cider and fizzy blueberries!
+## Recept
+Gebrouwen door [[elder-bramble]] volgens onze [[house-rules]]. Smaakt naar warme appelcider en bruisende bosbessen!
 `,
   },
 ];
 
 const SAMPLE_MAP = {
-  title: 'Sunken Ruins of the Whispering Fen',
+  title: 'Verzonken Ruïnes van het Fluistermoeras',
   image: '/api/assets/sunken-ruins-map.png',
   pins: [
     {
@@ -428,8 +446,8 @@ const SAMPLE_MAP = {
       number: 1,
       xPercent: 22,
       yPercent: 76,
-      label: 'Old Stone Bridge',
-      notes: 'Two cheeky scouts guard the crossing with slingshots. Easily bribed with jokes or snacks.',
+      label: 'Oude Stenen Brug',
+      notes: 'Twee giechelende rovers met katapults. Snel om te kopen met een goede grap of hapjes.',
       linkedEntitySlug: 'moss-goblin-raider',
     },
     {
@@ -437,8 +455,8 @@ const SAMPLE_MAP = {
       number: 2,
       xPercent: 74,
       yPercent: 52,
-      label: 'Mossy Archway Hideout',
-      notes: 'Snaggle peeks out from behind the fallen pillar waving a lantern and offering a Berry Potion.',
+      label: 'Bemoste Boog-schuilplaats',
+      notes: 'Snaggle gluurt achter de gevallen pilaar en geeft een Gloeiende Bessendrank.',
       linkedEntitySlug: 'snaggle-the-goblin',
     },
     {
@@ -446,8 +464,8 @@ const SAMPLE_MAP = {
       number: 3,
       xPercent: 48,
       yPercent: 52,
-      label: 'Lily-Pad Pond',
-      notes: 'The Swamp Golem sleeps beneath the surface here. Loud splashing wakes it immediately!',
+      label: 'Waterleliepoel',
+      notes: 'De Moerasgolem slaapt onder het wateroppervlak. Hard spetteren maakt hem wakker!',
       linkedEntitySlug: 'swamp-golem',
     },
     {
@@ -455,8 +473,8 @@ const SAMPLE_MAP = {
       number: 4,
       xPercent: 60,
       yPercent: 25,
-      label: 'Carved Stone Altar',
-      notes: 'Ancient river lullaby runes etched into the dais. A chilly relic rests beside the base.',
+      label: 'Gekerfd Stenen Altaar',
+      notes: 'Runen van het oude rivierliedje plus een koud relikwie naast de voet.',
       linkedEntitySlug: 'frost-boomerang',
     },
   ],
@@ -484,28 +502,23 @@ async function runSeed(): Promise<void> {
     return;
   }
 
-  // Create full directory hierarchy
   await fs.mkdir(root, { recursive: true });
   for (const relDir of Object.values(CATEGORY_DIRS)) {
     await fs.mkdir(resolveCampaignPath(relDir), { recursive: true });
   }
 
-  // Write config.yaml
   const configPath = resolveCampaignPath('config.yaml');
   await fs.writeFile(configPath, yamlDump(SAMPLE_CONFIG, { lineWidth: 100 }), 'utf-8');
 
-  // Write sample markdown files
   for (const file of SAMPLE_FILES) {
     const target = resolveCampaignPath(file.relativePath);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, file.content, 'utf-8');
   }
 
-  // Write sample map YAML
   const mapPath = resolveCampaignPath('maps', 'sunken-ruins.yaml');
   await fs.writeFile(mapPath, yamlDump(SAMPLE_MAP, { lineWidth: 100 }), 'utf-8');
 
-  // Copy cohesive starter illustrations into ./campaign/assets/
   await copySeedAssets(resolveCampaignPath(CATEGORY_DIRS.assets));
 }
 

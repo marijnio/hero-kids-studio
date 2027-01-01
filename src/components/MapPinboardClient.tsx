@@ -15,6 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { CATEGORY_LABELS } from '@/lib/campaign/paths';
 import type { MapDocument, MapPin as MapPinType } from '@/lib/campaign/types';
 import { useCampaign } from './CampaignProvider';
 import { EntityArtActions } from './EntityArtActions';
@@ -26,7 +27,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
   const [map, setMap] = useState<MapDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showPins, setShowPins] = useState(true); // true = DM Key, false = Player View
+  const [showPins, setShowPins] = useState(true);
   const [addMode, setAddMode] = useState(false);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -37,7 +38,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
     fetch(`/api/maps/${slug}`, { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Map not found.');
+        if (!res.ok) throw new Error(data.error || 'Plattegrond niet gevonden.');
         if (!cancelled) {
           setMap(data.map);
           setDirty(false);
@@ -46,7 +47,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load map.');
+          setError(err instanceof Error ? err.message : 'Kon plattegrond niet laden.');
         }
       })
       .finally(() => {
@@ -72,28 +73,28 @@ export function MapPinboardClient({ slug }: { slug: string }) {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Save failed.');
+      if (!res.ok) throw new Error(data.error || 'Opslaan mislukt.');
       setMap(data.map);
       setDirty(false);
       await refresh();
-      showToast(`Saved maps/${slug}.yaml`);
+      showToast(`Opgeslagen: maps/${slug}.yaml`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Save failed.', 'error');
+      showToast(err instanceof Error ? err.message : 'Opslaan mislukt.', 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteMap = async () => {
-    if (!confirm(`Delete map "${map?.title}"?`)) return;
+    if (!confirm(`Plattegrond "${map?.title}" verwijderen?`)) return;
     try {
       const res = await fetch(`/api/maps/${slug}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Delete failed.');
+      if (!res.ok) throw new Error('Verwijderen mislukt.');
       await refresh();
-      showToast(`Deleted map ${slug}.yaml`, 'info');
+      showToast(`Plattegrond ${slug}.yaml verwijderd`, 'info');
       router.push('/maps');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
+      showToast(err instanceof Error ? err.message : 'Verwijderen mislukt.', 'error');
     }
   };
 
@@ -110,7 +111,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
       number: nextNumber,
       xPercent: Math.min(99, Math.max(1, xPercent)),
       yPercent: Math.min(99, Math.max(1, yPercent)),
-      label: `Encounter #${nextNumber}`,
+      label: `Ontmoeting #${nextNumber}`,
       notes: '',
       linkedEntitySlug: '',
     };
@@ -156,11 +157,11 @@ export function MapPinboardClient({ slug }: { slug: string }) {
     return (
       <div className="max-w-xl mx-auto px-6 py-16 space-y-4">
         <div className="rounded-2xl border border-crimson-brand/30 bg-crimson-soft/60 p-6 text-crimson-brand">
-          <h1 className="font-display text-xl font-semibold">Map unavailable</h1>
+          <h1 className="font-display text-xl font-semibold">Plattegrond niet beschikbaar</h1>
           <p className="text-sm mt-1">{error}</p>
         </div>
         <Link href="/maps" className="text-sm font-semibold text-amber-deep hover:underline">
-          ← Back to Maps
+          ← Terug naar Plattegronden
         </Link>
       </div>
     );
@@ -168,7 +169,6 @@ export function MapPinboardClient({ slug }: { slug: string }) {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 md:px-6 py-5 space-y-4">
-      {/* Toolbar */}
       <header className="rounded-2xl border border-sand bg-cream px-4 py-3 flex flex-col gap-3 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
           <Link
@@ -190,12 +190,12 @@ export function MapPinboardClient({ slug }: { slug: string }) {
               />
               {dirty && (
                 <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[10px] font-bold text-amber-deep shrink-0">
-                  ● Unsaved
+                  ● Onopgeslagen
                 </span>
               )}
             </div>
             <div className="text-[11px] font-mono text-ink-soft">
-              ./campaign/maps/{slug}.yaml · {map.pins.length} pins
+              ./campaign/maps/{slug}.yaml · {map.pins.length} pinnen
             </div>
           </div>
         </div>
@@ -211,7 +211,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
             }`}
           >
             {showPins ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            {showPins ? 'DM Key (Pins Visible)' : 'Player View (Clean Map)'}
+            {showPins ? 'Spelleider-sleutel (pinnen zichtbaar)' : 'Spelerskaart (schoon)'}
           </button>
 
           <button
@@ -227,7 +227,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
-            {addMode ? 'Click Map to Place Pin...' : 'Drop Pin'}
+            {addMode ? 'Klik op de kaart voor een pin...' : 'Pin plaatsen'}
           </button>
 
           <EntityArtActions
@@ -246,7 +246,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
             href={`/print?mode=map&slug=${slug}&layer=${showPins ? 'dm' : 'player'}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-linen"
           >
-            <Printer className="w-3.5 h-3.5" /> Print {showPins ? 'DM Key' : 'Player Map'}
+            <Printer className="w-3.5 h-3.5" /> Print {showPins ? 'Sleutelkaart' : 'Spelerskaart'}
           </Link>
 
           <button
@@ -255,14 +255,14 @@ export function MapPinboardClient({ slug }: { slug: string }) {
             disabled={saving}
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-brand px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-deep disabled:opacity-60"
           >
-            <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save'}
+            <Save className="w-3.5 h-3.5" /> {saving ? 'Opslaan...' : 'Opslaan'}
           </button>
 
           <button
             type="button"
             onClick={handleDeleteMap}
             className="rounded-xl border border-sand bg-cream p-1.5 text-ink-muted hover:text-crimson-brand hover:border-crimson-brand/40"
-            title="Delete map"
+            title="Verwijder plattegrond"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -270,7 +270,6 @@ export function MapPinboardClient({ slug }: { slug: string }) {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-        {/* Map Canvas */}
         <div className="lg:col-span-2 rounded-2xl border border-sand bg-cream p-3 shadow-xs">
           {map.image ? (
             <div
@@ -316,15 +315,14 @@ export function MapPinboardClient({ slug }: { slug: string }) {
           ) : (
             <div className="aspect-[4/3] rounded-xl border border-dashed border-sand-strong bg-parchment/70 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <MapPin className="w-10 h-10 text-ink-soft opacity-50" />
-              <p className="text-sm font-medium text-ink">No map artwork attached yet.</p>
+              <p className="text-sm font-medium text-ink">Nog geen kaartafbeelding gekoppeld.</p>
               <p className="text-xs text-ink-muted">
-                Use <strong>Upload Image</strong> or <strong>Generate Art</strong> in the toolbar above.
+                Gebruik <strong>Upload</strong> of <strong>Genereer Illustratie</strong> in de werkbalk.
               </p>
             </div>
           )}
         </div>
 
-        {/* Pin Inspector & Legend */}
         <aside className="space-y-4">
           {selectedPin && showPins && (
             <div className="rounded-2xl border border-amber-brand/45 bg-cream p-4 space-y-3 shadow-sm">
@@ -333,7 +331,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-crimson-brand text-white text-xs font-bold">
                     {selectedPin.number}
                   </span>
-                  <h2 className="font-display font-semibold text-base text-ink">Edit Pin</h2>
+                  <h2 className="font-display font-semibold text-base text-ink">Pin bewerken</h2>
                 </div>
                 <button
                   type="button"
@@ -374,20 +372,20 @@ export function MapPinboardClient({ slug }: { slug: string }) {
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
-                  DM Notes
+                  Spelleider-notities
                 </label>
                 <textarea
                   rows={3}
                   value={selectedPin.notes}
                   onChange={(e) => updatePin(selectedPin.id, { notes: e.target.value })}
-                  placeholder="Read-aloud clues, traps, or encounter triggers..."
+                  placeholder="Voorleeshints, vallen of ontmoetingen..."
                   className="w-full rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs"
                 />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-ink-soft mb-1">
-                  Linked Entity
+                  Gekoppeld onderdeel
                 </label>
                 <select
                   value={selectedPin.linkedEntitySlug}
@@ -396,10 +394,10 @@ export function MapPinboardClient({ slug }: { slug: string }) {
                   }
                   className="w-full rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs"
                 >
-                  <option value="">— None —</option>
+                  <option value="">— Geen —</option>
                   {allLinkableDocs.map((doc) => (
                     <option key={`${doc.category}/${doc.slug}`} value={doc.slug}>
-                      [{doc.category}] {doc.displayTitle}
+                      [{CATEGORY_LABELS[doc.category]}] {doc.displayTitle}
                     </option>
                   ))}
                 </select>
@@ -422,25 +420,25 @@ export function MapPinboardClient({ slug }: { slug: string }) {
                   onClick={() => removePin(selectedPin.id)}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-crimson-brand hover:underline"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Remove Pin
+                  <Trash2 className="w-3.5 h-3.5" /> Pin verwijderen
                 </button>
               </div>
             </div>
           )}
 
-          {/* Pin Legend */}
           <div className="rounded-2xl border border-sand bg-cream p-4 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-              {showPins ? `DM Key Legend (${map.pins.length})` : 'Player View Active'}
+              {showPins ? `Spelleider Legenda (${map.pins.length})` : 'Spelerskaart actief'}
             </h2>
             {!showPins ? (
               <p className="text-xs text-ink-muted leading-relaxed">
-                Pins are hidden so you can show this map to players or print a clean tabletop
-                battlemap.
+                De pinnen zijn verborgen zodat je deze kaart schoon aan de spelers kunt tonen of
+                printen.
               </p>
             ) : map.pins.length === 0 ? (
               <p className="text-xs text-ink-soft">
-                Click <strong>Drop Pin</strong> and tap anywhere on the map to add your first marker.
+                Klik op <strong>Pin plaatsen</strong> en tik ergens op de kaart om je eerste
+                markering toe te voegen.
               </p>
             ) : (
               <div className="space-y-2">

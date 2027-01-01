@@ -23,14 +23,14 @@ export default function MapsPage() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      if (title.trim()) formData.append('slug', `${title.trim()}-map`);
+      if (title.trim()) formData.append('slug', `${title.trim()}-kaart`);
       const res = await fetch('/api/assets/upload', { method: 'POST', body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed.');
+      if (!res.ok) throw new Error(data.error || 'Uploaden mislukt.');
       setImageUrl(data.url);
-      showToast('Map image uploaded!');
+      showToast('Plattegrond geüpload!');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
+      showToast(err instanceof Error ? err.message : 'Uploaden mislukt.', 'error');
     } finally {
       setUploading(false);
     }
@@ -47,15 +47,15 @@ export default function MapsPage() {
         body: JSON.stringify({ title: title.trim(), image: imageUrl }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to create map.');
+      if (!res.ok) throw new Error(data.error || 'Kon plattegrond niet aanmaken.');
       await refresh();
       setCreateOpen(false);
       setTitle('');
       setImageUrl('');
-      showToast(`Created map: ${data.map.title}`);
+      showToast(`Plattegrond aangemaakt: ${data.map.title}`);
       router.push(`/maps/${data.map.slug}`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not create map.', 'error');
+      showToast(err instanceof Error ? err.message : 'Kon plattegrond niet aanmaken.', 'error');
     } finally {
       setCreating(false);
     }
@@ -66,12 +66,12 @@ export default function MapsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-[#25526b]">
-            Dual-Layer Cartography · ./campaign/maps/
+            Dubbellaagse Cartografie · ./campaign/maps/
           </div>
-          <h1 className="font-display text-3xl font-semibold text-ink">Interactive Map Pinboard</h1>
+          <h1 className="font-display text-3xl font-semibold text-ink">Interactieve Plattegronden</h1>
           <p className="text-sm text-ink-muted mt-1">
-            Drop numbered pins linked to creatures, NPCs, or loot — toggle cleanly between Player
-            View and DM Key anytime or for printing.
+            Plaats genummerde pinnen gekoppeld aan monsters, personages of buit — wissel schoon
+            tussen Spelerskaart en Spelleider-sleutelkaart.
           </p>
         </div>
         <button
@@ -79,7 +79,7 @@ export default function MapsPage() {
           onClick={() => setCreateOpen(true)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-amber-brand px-4 py-2 text-sm font-semibold text-white hover:bg-amber-deep shrink-0"
         >
-          <Plus className="w-4 h-4" /> New Map
+          <Plus className="w-4 h-4" /> Nieuwe Plattegrond
         </button>
       </div>
 
@@ -102,11 +102,11 @@ export default function MapsPage() {
                 ) : (
                   <div className="h-full w-full flex flex-col items-center justify-center text-ink-soft gap-2">
                     <MapIcon className="w-10 h-10 opacity-40" />
-                    <span className="text-xs">No map image yet</span>
+                    <span className="text-xs">Nog geen kaartafbeelding</span>
                   </div>
                 )}
                 <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-cream/95 border border-sand px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
-                  <MapPin className="w-3.5 h-3.5 text-amber-brand" /> {map.pins.length} pins
+                  <MapPin className="w-3.5 h-3.5 text-amber-brand" /> {map.pins.length} pinnen
                 </span>
               </Link>
 
@@ -126,7 +126,7 @@ export default function MapsPage() {
                   <Link
                     href={`/print?mode=map&slug=${map.slug}&layer=dm`}
                     className="rounded-xl border border-sand bg-parchment p-2 text-ink-muted hover:text-ink hover:bg-linen"
-                    title="Print Map"
+                    title="Print plattegrond"
                   >
                     <Printer className="w-4 h-4" />
                   </Link>
@@ -134,7 +134,7 @@ export default function MapsPage() {
                     href={`/maps/${map.slug}`}
                     className="inline-flex items-center gap-1 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-white hover:bg-ink/85"
                   >
-                    Open <ArrowRight className="w-3.5 h-3.5" />
+                    Openen <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -147,7 +147,7 @@ export default function MapsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[2px] p-4">
           <div className="w-full max-w-md rounded-2xl border border-sand bg-cream shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-sand bg-linen/60">
-              <h2 className="font-display text-lg font-semibold text-ink">Create New Map</h2>
+              <h2 className="font-display text-lg font-semibold text-ink">Nieuwe Plattegrond</h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
@@ -159,25 +159,25 @@ export default function MapsPage() {
             <form onSubmit={handleCreate} className="p-5 space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                  Map Title
+                  Titel
                 </label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Whispering Caves"
+                  placeholder="bijv. Fluistergrotten"
                   className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-sm text-ink"
                 />
               </div>
 
               <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Upload Map Image (Optional — or generate inside the map editor)
+                  Afbeelding uploaden (optioneel)
                 </label>
                 <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-sand-strong bg-parchment/60 px-4 py-4 text-xs font-semibold text-ink-muted hover:border-amber-brand cursor-pointer">
                   <Upload className="w-4 h-4" />
-                  {uploading ? 'Uploading...' : imageUrl ? 'Replace uploaded image' : 'Choose PNG / JPG / WebP'}
+                  {uploading ? 'Uploaden...' : imageUrl ? 'Vervang afbeelding' : 'Kies PNG / JPG / WebP'}
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
@@ -188,7 +188,7 @@ export default function MapsPage() {
                 {imageUrl && (
                   <img
                     src={imageUrl}
-                    alt="Map preview"
+                    alt="Voorbeeld plattegrond"
                     className="h-32 w-full object-cover rounded-xl border border-sand"
                   />
                 )}
@@ -200,14 +200,14 @@ export default function MapsPage() {
                   onClick={() => setCreateOpen(false)}
                   className="rounded-xl px-4 py-2 text-sm font-medium text-ink-muted hover:bg-linen"
                 >
-                  Cancel
+                  Annuleren
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
                   className="rounded-xl bg-amber-brand px-4 py-2 text-sm font-semibold text-white hover:bg-amber-deep disabled:opacity-60"
                 >
-                  {creating ? 'Creating...' : 'Create Map'}
+                  {creating ? 'Aanmaken...' : 'Aanmaken'}
                 </button>
               </div>
             </form>

@@ -3,7 +3,7 @@ import type { AiStatus } from './campaign/types';
 export class AiNotConfiguredError extends Error {
   readonly code = 'AI_NOT_CONFIGURED';
   constructor(
-    message = 'No AI API key configured. Add OPENAI_API_KEY or GEMINI_API_KEY to .env.local and restart the server.'
+    message = 'Geen AI-sleutel ingesteld. Voeg OPENAI_API_KEY of GEMINI_API_KEY toe aan .env.local en herstart de server.'
   ) {
     super(message);
     this.name = 'AiNotConfiguredError';
@@ -62,7 +62,6 @@ export function getAiStatus(): AiStatus {
 
 export function extractJsonFromText(raw: string): unknown {
   const trimmed = raw.trim();
-  // Strip optional markdown code fence
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced ? fenced[1].trim() : trimmed;
   try {
@@ -73,7 +72,7 @@ export function extractJsonFromText(raw: string): unknown {
     if (firstBrace !== -1 && lastBrace > firstBrace) {
       return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
     }
-    throw new AiProviderError('The AI response did not contain valid JSON.');
+    throw new AiProviderError('Het AI-antwoord bevatte geen geldige JSON.');
   }
 }
 
@@ -117,19 +116,18 @@ export async function generateText(params: {
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
-        throw new AiProviderError(`OpenAI request failed (${res.status}): ${errText.slice(0, 240)}`, res.status);
+        throw new AiProviderError(`OpenAI-aanvraag mislukt (${res.status}): ${errText.slice(0, 240)}`, res.status);
       }
       const data = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
       };
       const content = data.choices?.[0]?.message?.content;
       if (!content) {
-        throw new AiProviderError('OpenAI returned an empty response.');
+        throw new AiProviderError('OpenAI gaf een leeg antwoord terug.');
       }
       return content;
     }
 
-    // Gemini provider
     const apiKey = process.env.GEMINI_API_KEY!.trim();
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       status.textModel
@@ -160,14 +158,14 @@ export async function generateText(params: {
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      throw new AiProviderError(`Gemini request failed (${res.status}): ${errText.slice(0, 240)}`, res.status);
+      throw new AiProviderError(`Gemini-aanvraag mislukt (${res.status}): ${errText.slice(0, 240)}`, res.status);
     }
     const data = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
     const content = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('');
     if (!content) {
-      throw new AiProviderError('Gemini returned an empty response.');
+      throw new AiProviderError('Gemini gaf een leeg antwoord terug.');
     }
     return content;
   } catch (err) {
@@ -175,7 +173,7 @@ export async function generateText(params: {
       throw err;
     }
     throw new AiProviderError(
-      err instanceof Error ? err.message : 'Unexpected AI provider error.'
+      err instanceof Error ? err.message : 'Onverwachte fout bij de AI-provider.'
     );
   } finally {
     clearTimeout(timeout);
@@ -189,7 +187,7 @@ export async function generateImage(params: {
   const status = getAiStatus();
   if (!status.provider || !status.imageModel) {
     throw new AiNotConfiguredError(
-      'No image generation API key configured. Add OPENAI_API_KEY or GEMINI_API_KEY to .env.local to generate art automatically, or copy the composed prompt below.'
+      'Geen API-sleutel voor afbeeldingen ingesteld. Voeg OPENAI_API_KEY of GEMINI_API_KEY toe aan .env.local om automatisch illustraties te genereren, of kopieer de samengestelde prompt hieronder.'
     );
   }
 
@@ -229,7 +227,7 @@ export async function generateImage(params: {
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         throw new AiProviderError(
-          `OpenAI image generation failed (${res.status}): ${errText.slice(0, 240)}`,
+          `OpenAI beeldgeneratie mislukt (${res.status}): ${errText.slice(0, 240)}`,
           res.status
         );
       }
@@ -243,14 +241,13 @@ export async function generateImage(params: {
       if (item?.url) {
         const imgRes = await fetch(item.url);
         if (!imgRes.ok) {
-          throw new AiProviderError(`Failed to download generated image (${imgRes.status}).`);
+          throw new AiProviderError(`Kon gegenereerde afbeelding niet downloaden (${imgRes.status}).`);
         }
         return Buffer.from(await imgRes.arrayBuffer());
       }
-      throw new AiProviderError('OpenAI image endpoint returned no image payload.');
+      throw new AiProviderError('OpenAI gaf geen afbeelding terug.');
     }
 
-    // Gemini Imagen provider
     const apiKey = process.env.GEMINI_API_KEY!.trim();
     const model = status.imageModel;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -273,7 +270,7 @@ export async function generateImage(params: {
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
       throw new AiProviderError(
-        `Gemini image generation failed (${res.status}): ${errText.slice(0, 240)}`,
+        `Gemini beeldgeneratie mislukt (${res.status}): ${errText.slice(0, 240)}`,
         res.status
       );
     }
@@ -283,7 +280,7 @@ export async function generateImage(params: {
     };
     const b64 = data.predictions?.[0]?.bytesBase64Encoded;
     if (!b64) {
-      throw new AiProviderError('Gemini Imagen returned no image data.');
+      throw new AiProviderError('Gemini Imagen gaf geen afbeeldingsdata terug.');
     }
     return Buffer.from(b64, 'base64');
   } catch (err) {
@@ -291,7 +288,7 @@ export async function generateImage(params: {
       throw err;
     }
     throw new AiProviderError(
-      err instanceof Error ? err.message : 'Unexpected image generation error.'
+      err instanceof Error ? err.message : 'Onverwachte fout bij beeldgeneratie.'
     );
   } finally {
     clearTimeout(timeout);

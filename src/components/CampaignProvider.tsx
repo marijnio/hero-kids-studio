@@ -45,14 +45,14 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/campaign', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to load campaign.');
+        throw new Error(data.error || 'Kon campagne niet laden.');
       }
       setIndex(data.index);
       setAiStatus(data.aiStatus);
       setError(null);
       return data.index;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach local campaign API.');
+      setError(err instanceof Error ? err.message : 'Kan de lokale campagne-API niet bereiken.');
       return null;
     } finally {
       setLoading(false);
@@ -64,7 +64,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
     fetch('/api/campaign', { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load campaign.');
+        if (!res.ok) throw new Error(data.error || 'Kon campagne niet laden.');
         if (!cancelled) {
           setIndex(data.index);
           setAiStatus(data.aiStatus);
@@ -73,7 +73,7 @@ export function CampaignProvider({ children }: { children: React.ReactNode }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to reach local campaign API.');
+          setError(err instanceof Error ? err.message : 'Kan de lokale campagne-API niet bereiken.');
         }
       })
       .finally(() => {

@@ -1,9 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Minus, Plus, X, Box } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Plus, X, Box, Scale } from 'lucide-react';
 import type { DocCategory } from '@/lib/campaign/paths';
-import type { CampaignDoc } from '@/lib/campaign/types';
+import { calculateHeroDiceBudget, type CampaignDoc } from '@/lib/campaign/types';
+import {
+  OFFICIAL_INVENTORY,
+  OFFICIAL_SKILLS,
+  OFFICIAL_SPECIAL_TRAITS,
+} from '@/lib/rules/hero-kids-nl';
 import { EntityArtActions } from './EntityArtActions';
 
 interface FrontmatterPanelProps {
@@ -34,7 +39,7 @@ function Stepper({
           type="button"
           onClick={() => onChange(Math.max(0, value - 1))}
           className="h-6 w-6 shrink-0 rounded-lg border border-sand bg-cream flex items-center justify-center text-ink hover:bg-linen"
-          aria-label={`Decrease ${label}`}
+          aria-label={`Verlaag ${label}`}
         >
           <Minus className="w-3 h-3" />
         </button>
@@ -43,7 +48,7 @@ function Stepper({
           type="button"
           onClick={() => onChange(Math.min(10, value + 1))}
           className="h-6 w-6 shrink-0 rounded-lg border border-sand bg-cream flex items-center justify-center text-ink hover:bg-linen"
-          aria-label={`Increase ${label}`}
+          aria-label={`Verhoog ${label}`}
         >
           <Plus className="w-3 h-3" />
         </button>
@@ -68,6 +73,19 @@ export function FrontmatterPanel({
   };
 
   const tags = Array.isArray(frontmatter.tags) ? frontmatter.tags.map(String) : [];
+  const skills = Array.isArray(frontmatter.skills) ? frontmatter.skills.map(String) : [];
+  const inventory = Array.isArray(frontmatter.inventory) ? frontmatter.inventory.map(String) : [];
+  const specialTraits = Array.isArray(frontmatter.special_traits)
+    ? frontmatter.special_traits.map(String)
+    : [];
+
+  const toggleArrayValue = (key: string, list: string[], val: string) => {
+    if (list.includes(val)) {
+      update(key, list.filter((x) => x !== val));
+    } else {
+      update(key, [...list, val]);
+    }
+  };
 
   const addTag = () => {
     const cleaned = tagInput.trim().toLowerCase().replace(/^#/, '');
@@ -84,25 +102,34 @@ export function FrontmatterPanel({
   };
 
   const entityChoices = allDocs.filter(
-    (d) => d.category === 'heroes' || d.category === 'npcs' || d.category === 'creatures' || d.category === 'items'
+    (d) =>
+      d.category === 'heroes' ||
+      d.category === 'npcs' ||
+      d.category === 'creatures' ||
+      d.category === 'items'
   );
   const featured = Array.isArray(frontmatter.featured_entities)
     ? frontmatter.featured_entities.map(String)
     : [];
 
-  const toggleFeatured = (entitySlug: string) => {
-    if (featured.includes(entitySlug)) {
-      update('featured_entities', featured.filter((s) => s !== entitySlug));
-    } else {
-      update('featured_entities', [...featured, entitySlug]);
-    }
-  };
-
   const isEntity =
-    category === 'heroes' || category === 'creatures' || category === 'npcs' || category === 'items';
+    category === 'heroes' ||
+    category === 'creatures' ||
+    category === 'npcs' ||
+    category === 'items';
   const hasStats = category === 'heroes' || category === 'creatures';
   const titleKey = category === 'sessions' || category === 'rules' ? 'title' : 'name';
   const imgUrl = typeof frontmatter.image === 'string' ? frontmatter.image : '';
+
+  const diceBudget =
+    category === 'heroes'
+      ? calculateHeroDiceBudget({
+          melee: Number(frontmatter.melee ?? 0),
+          ranged: Number(frontmatter.ranged ?? 0),
+          magic: Number(frontmatter.magic ?? 0),
+          armor: Number(frontmatter.armor ?? 0),
+        })
+      : null;
 
   return (
     <div className="rounded-2xl border border-sand bg-cream overflow-hidden">
@@ -112,7 +139,7 @@ export function FrontmatterPanel({
         className="w-full flex items-center justify-between px-4 py-2.5 bg-linen/55 hover:bg-linen transition-colors text-left"
       >
         <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-          Properties &amp; YAML Frontmatter
+          Eigenschappen &amp; YAML-frontmatter
         </span>
         {open ? (
           <ChevronUp className="w-4 h-4 text-ink-muted" />
@@ -124,7 +151,6 @@ export function FrontmatterPanel({
       {open && (
         <div className="p-4 space-y-4 border-t border-sand/70">
           <div className="flex flex-col md:flex-row gap-4">
-            {/* Optional Artwork Thumbnail */}
             {isEntity && (
               <div className="flex flex-row md:flex-col items-center gap-3 md:w-36 shrink-0">
                 <div className="h-24 w-24 md:h-32 md:w-32 rounded-xl border border-sand bg-white p-2 flex items-center justify-center overflow-hidden">
@@ -135,7 +161,7 @@ export function FrontmatterPanel({
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
-                    <span className="text-[11px] text-ink-soft text-center">No artwork</span>
+                    <span className="text-[11px] text-ink-soft text-center">Geen illustratie</span>
                   )}
                 </div>
                 <EntityArtActions
@@ -149,12 +175,11 @@ export function FrontmatterPanel({
               </div>
             )}
 
-            {/* Fields */}
             <div className="flex-1 space-y-3 min-w-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                    {titleKey === 'title' ? 'Title' : 'Name'}
+                    {titleKey === 'title' ? 'Titel' : 'Naam'}
                   </label>
                   <input
                     type="text"
@@ -167,15 +192,15 @@ export function FrontmatterPanel({
                 {category === 'rules' && (
                   <div>
                     <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                      Rule Category
+                      Regeltype
                     </label>
                     <select
                       value={String(frontmatter.category ?? 'house-rule')}
                       onChange={(e) => update('category', e.target.value)}
                       className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-amber-brand/35"
                     >
-                      <option value="core">Core Overview</option>
-                      <option value="house-rule">House Rule (AI Context)</option>
+                      <option value="core">Kernoverzicht</option>
+                      <option value="house-rule">Huisregel (AI-context)</option>
                     </select>
                   </div>
                 )}
@@ -184,7 +209,7 @@ export function FrontmatterPanel({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                        Session #
+                        Sessie #
                       </label>
                       <input
                         type="number"
@@ -203,38 +228,54 @@ export function FrontmatterPanel({
                         onChange={(e) => update('status', e.target.value)}
                         className="w-full rounded-xl border border-sand bg-white px-2.5 py-1.5 text-sm text-ink"
                       >
-                        <option value="planned">Planned</option>
-                        <option value="played">Played</option>
+                        <option value="planned">Gepland</option>
+                        <option value="played">Gespeeld</option>
                       </select>
                     </div>
                   </div>
                 )}
 
                 {category === 'items' && (
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                      Uses
-                    </label>
-                    <input
-                      type="text"
-                      value={String(frontmatter.uses ?? '')}
-                      onChange={(e) => update('uses', e.target.value)}
-                      placeholder="e.g., 1 use, Once per encounter"
-                      className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                        Type
+                      </label>
+                      <select
+                        value={String(frontmatter.item_kind ?? 'voorwerp')}
+                        onChange={(e) => update('item_kind', e.target.value)}
+                        className="w-full rounded-xl border border-sand bg-white px-2.5 py-1.5 text-sm text-ink"
+                      >
+                        <option value="uitrusting">Uitrusting</option>
+                        <option value="voorwerp">Voorwerp (1×)</option>
+                        <option value="voordeel">Voordeel (gunst)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                        Gebruik
+                      </label>
+                      <input
+                        type="text"
+                        value={String(frontmatter.uses ?? '')}
+                        onChange={(e) => update('uses', e.target.value)}
+                        placeholder="bijv. 1 gebruik"
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
+                      />
+                    </div>
                   </div>
                 )}
 
                 {category === 'npcs' && (
                   <div>
                     <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                      Role
+                      Rol
                     </label>
                     <input
                       type="text"
                       value={String(frontmatter.role ?? '')}
                       onChange={(e) => update('role', e.target.value)}
-                      placeholder="e.g., Merchant, Village Elder"
+                      placeholder="bijv. Koopman, Dorpsoudste"
                       className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
                     />
                   </div>
@@ -252,7 +293,7 @@ export function FrontmatterPanel({
                       }`}
                     >
                       <Box className="w-3.5 h-3.5" />
-                      {frontmatter.has_3d_mini ? 'Own 3D Mini ✓' : 'No 3D Mini (Needs Standee)'}
+                      {frontmatter.has_3d_mini ? '3D-miniatuur in bezit ✓' : 'Geen 3D-mini (Papieren mini)'}
                     </button>
                   </div>
                 )}
@@ -261,7 +302,7 @@ export function FrontmatterPanel({
               {category === 'sessions' && (
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                    Date
+                    Datum
                   </label>
                   <input
                     type="date"
@@ -275,13 +316,13 @@ export function FrontmatterPanel({
               {category === 'npcs' && (
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                    Attitude
+                    Houding
                   </label>
                   <input
                     type="text"
                     value={String(frontmatter.attitude ?? '')}
                     onChange={(e) => update('attitude', e.target.value)}
-                    placeholder="e.g., Friendly, Cautious, Mischievous"
+                    placeholder="bijv. Vriendelijk, Voorzichtig, Ondeugend"
                     className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
                   />
                 </div>
@@ -296,7 +337,7 @@ export function FrontmatterPanel({
                     type="text"
                     value={String(frontmatter.effect ?? '')}
                     onChange={(e) => update('effect', e.target.value)}
-                    placeholder="1-sentence mechanical effect..."
+                    placeholder="Kort effect in 1 zin..."
                     className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
                   />
                 </div>
@@ -306,42 +347,193 @@ export function FrontmatterPanel({
                 <>
                   <div className="flex flex-wrap gap-2">
                     <Stepper
-                      label="Melee"
+                      label="Handwapen"
                       value={Number(frontmatter.melee ?? 0)}
                       onChange={(v) => update('melee', v)}
                     />
                     <Stepper
-                      label="Ranged"
+                      label="Afstand"
                       value={Number(frontmatter.ranged ?? 0)}
                       onChange={(v) => update('ranged', v)}
                     />
                     <Stepper
-                      label="Magic"
+                      label="Magie"
                       value={Number(frontmatter.magic ?? 0)}
                       onChange={(v) => update('magic', v)}
                     />
                     <Stepper
-                      label="Armor"
+                      label="Verdediging"
                       value={Number(frontmatter.armor ?? 0)}
                       onChange={(v) => update('armor', v)}
                     />
                     <Stepper
-                      label="Health"
+                      label="Levenskracht"
                       value={Number(frontmatter.health ?? 1)}
                       onChange={(v) => update('health', Math.max(1, v))}
                     />
                   </div>
+
+                  {/* Live 4-Dobbelstenen-Methode Indicator */}
+                  {diceBudget && (
+                    <div
+                      className={`rounded-xl border px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2 ${
+                        diceBudget.status === 'balanced'
+                          ? 'bg-emerald-soft/65 border-emerald-brand/30 text-emerald-brand'
+                          : diceBudget.status === 'under'
+                            ? 'bg-indigo-soft/65 border-indigo-brand/30 text-indigo-brand'
+                            : 'bg-amber-soft/75 border-amber-brand/35 text-amber-deep'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <Scale className="w-3.5 h-3.5" />
+                        4-Dobbelstenen-Methode: {diceBudget.spent} / {diceBudget.budget} pt
+                      </span>
+                      <span className="text-[11px] opacity-90">
+                        {diceBudget.status === 'balanced'
+                          ? 'Officieel in balans!'
+                          : diceBudget.status === 'under'
+                            ? `Nog ${diceBudget.budget - diceBudget.spent} pt over`
+                            : 'Huisregel / extra sterk (1e Afstand of Magie kost 2 pt)'}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                        Normale Aanval
+                      </label>
+                      <input
+                        type="text"
+                        value={String(frontmatter.normal_attack ?? '')}
+                        onChange={(e) => update('normal_attack', e.target.value)}
+                        placeholder="bijv. Snijdende Slag: Handwapen-aanval op een aangrenzend doel."
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                        Speciale Actie
+                      </label>
+                      <input
+                        type="text"
+                        value={String(frontmatter.special_move ?? '')}
+                        onChange={(e) => update('special_move', e.target.value)}
+                        placeholder="Unieke speciale aanval of actie..."
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+                        Bonus Vermogen (passief)
+                      </label>
+                      <input
+                        type="text"
+                        value={String(frontmatter.bonus_ability ?? '')}
+                        onChange={(e) => update('bonus_ability', e.target.value)}
+                        placeholder="bijv. Samenwerking: +1 extra d6 tegen een doel dat bezig is."
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Vaardigheden */}
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                      Special Move
+                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
+                      Vaardigheden (+1 d6 bij passende toets)
                     </label>
-                    <input
-                      type="text"
-                      value={String(frontmatter.special_move ?? '')}
-                      onChange={(e) => update('special_move', e.target.value)}
-                      placeholder="Signature Hero Kids special ability..."
-                      className="w-full rounded-xl border border-sand bg-white px-3 py-1.5 text-sm text-ink"
-                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {OFFICIAL_SKILLS.map((sk) => {
+                        const active = skills.includes(sk.name);
+                        return (
+                          <button
+                            key={sk.name}
+                            type="button"
+                            onClick={() => toggleArrayValue('skills', skills, sk.name)}
+                            title={`${sk.pool}: ${sk.description}`}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border transition-colors ${
+                              active
+                                ? 'bg-indigo-brand border-indigo-brand text-white'
+                                : 'bg-parchment border-sand text-ink-muted hover:text-ink'
+                            }`}
+                          >
+                            {sk.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Bezittingen (vooral voor Helden) */}
+                  {category === 'heroes' && (
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
+                        Bezittingen ({inventory.length})
+                      </label>
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        {inventory.map((item, idx) => (
+                          <span
+                            key={`${item}-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-amber-soft border border-amber-brand/30 px-2.5 py-0.5 text-xs font-medium text-amber-deep"
+                          >
+                            {item}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                update(
+                                  'inventory',
+                                  inventory.filter((_, i) => i !== idx)
+                                )
+                              }
+                              className="hover:text-crimson-brand"
+                              aria-label={`Verwijder ${item}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {OFFICIAL_INVENTORY.map((inv) => (
+                          <button
+                            key={inv.name}
+                            type="button"
+                            onClick={() => update('inventory', [...inventory, inv.name])}
+                            title={inv.description}
+                            className="rounded-full border border-dashed border-sand-strong bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink-muted hover:border-amber-brand hover:text-amber-deep"
+                          >
+                            + {inv.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Unieke eigenschappen */}
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
+                      Unieke Eigenschappen
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {OFFICIAL_SPECIAL_TRAITS.map((tr) => {
+                        const active = specialTraits.includes(tr.name);
+                        return (
+                          <button
+                            key={tr.name}
+                            type="button"
+                            onClick={() => toggleArrayValue('special_traits', specialTraits, tr.name)}
+                            title={tr.description}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border transition-colors ${
+                              active
+                                ? 'bg-emerald-brand border-emerald-brand text-white'
+                                : 'bg-parchment border-sand text-ink-muted hover:text-ink'
+                            }`}
+                          >
+                            {tr.name}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </>
               )}
@@ -350,7 +542,7 @@ export function FrontmatterPanel({
               {category === 'sessions' && (
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
-                    Featured Entities (pulled into One-Page Session Sheet)
+                    Gekoppelde onderdelen (verschijnen op het 1-pagina sessieblad)
                   </label>
                   <div className="flex flex-wrap gap-1.5">
                     {entityChoices.map((ent) => {
@@ -359,7 +551,7 @@ export function FrontmatterPanel({
                         <button
                           key={ent.slug}
                           type="button"
-                          onClick={() => toggleFeatured(ent.slug)}
+                          onClick={() => toggleArrayValue('featured_entities', featured, ent.slug)}
                           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition-colors ${
                             active
                               ? 'bg-amber-brand border-amber-brand text-white'
@@ -390,7 +582,7 @@ export function FrontmatterPanel({
                         type="button"
                         onClick={() => removeTag(tag)}
                         className="text-ink-soft hover:text-crimson-brand"
-                        aria-label={`Remove tag ${tag}`}
+                        aria-label={`Verwijder tag ${tag}`}
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -407,8 +599,8 @@ export function FrontmatterPanel({
                       }
                     }}
                     onBlur={addTag}
-                    placeholder="+ Add tag"
-                    className="w-28 rounded-full border border-dashed border-sand-strong bg-transparent px-2.5 py-0.5 text-xs text-ink placeholder:text-ink-soft focus:outline-none focus:border-amber-brand"
+                    placeholder="+ Tag toevoegen"
+                    className="w-32 rounded-full border border-dashed border-sand-strong bg-transparent px-2.5 py-0.5 text-xs text-ink placeholder:text-ink-soft focus:outline-none focus:border-amber-brand"
                   />
                 </div>
               </div>

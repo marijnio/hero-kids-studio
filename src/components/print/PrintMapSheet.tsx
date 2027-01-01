@@ -17,7 +17,8 @@ export function PrintMapSheet({
   if (!map) {
     return (
       <div className="rounded-2xl border border-dashed border-sand-strong bg-cream p-10 text-center text-sm text-ink-muted">
-        Select a map above to print either the clean Player Map or the pinned DM Key.
+        Selecteer hierboven een plattegrond om de schone Spelerskaart of de Spelleider-sleutelkaart
+        te printen.
       </div>
     );
   }
@@ -32,22 +33,23 @@ export function PrintMapSheet({
       <header className="flex items-end justify-between border-b border-ink pb-2">
         <div>
           <div className="text-[9px] font-bold uppercase tracking-widest text-amber-brand">
-            {layer === 'dm' ? 'DM Key Map — Keep Hidden From Players' : 'Player Tabletop Map'}
+            {layer === 'dm'
+              ? 'Spelleider-sleutelkaart — Geheim houden voor spelers'
+              : 'Spelerskaart (Plattegrond)'}
           </div>
           <h2 className="font-display text-2xl font-bold text-ink">{map.title}</h2>
         </div>
         <span className="text-[10px] font-mono uppercase text-ink-muted">
-          {layer === 'dm' ? `${map.pins.length} pins` : 'Clean View'}
+          {layer === 'dm' ? `${map.pins.length} pinnen` : 'Schone versie'}
         </span>
       </header>
 
-      {/* Map Artwork Container */}
       <div className="relative w-full overflow-hidden rounded-lg border border-sand print-avoid-break">
         {map.image ? (
           <img src={map.image} alt={map.title} className="w-full h-auto block" />
         ) : (
           <div className="aspect-[4/3] bg-parchment flex items-center justify-center text-sm text-ink-soft">
-            No map artwork uploaded yet.
+            Nog geen kaartafbeelding geüpload.
           </div>
         )}
 
@@ -63,19 +65,18 @@ export function PrintMapSheet({
           ))}
       </div>
 
-      {/* DM Legend Table */}
       {layer === 'dm' && sortedPins.length > 0 && (
         <section className="print-avoid-break space-y-1.5">
           <h3 className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-            DM Key Legend
+            Spelleider Legenda
           </h3>
           <table className="w-full border-collapse text-[10.5px]">
             <thead>
               <tr className="bg-linen">
                 <th className="border border-sand px-2 py-1 text-left w-10">#</th>
-                <th className="border border-sand px-2 py-1 text-left w-40">Location</th>
-                <th className="border border-sand px-2 py-1 text-left">DM Notes</th>
-                <th className="border border-sand px-2 py-1 text-left w-36">Linked Entity</th>
+                <th className="border border-sand px-2 py-1 text-left w-40">Locatie</th>
+                <th className="border border-sand px-2 py-1 text-left">Spelleider-notities</th>
+                <th className="border border-sand px-2 py-1 text-left w-36">Gekoppeld onderdeel</th>
               </tr>
             </thead>
             <tbody>
@@ -94,9 +95,9 @@ export function PrintMapSheet({
                           <div className="font-semibold">{linked.displayTitle}</div>
                           {(linked.category === 'creatures' || linked.category === 'heroes') && (
                             <div className="text-[9px] text-ink-soft font-mono">
-                              M:{String(linked.frontmatter.melee)} R:{String(linked.frontmatter.ranged)}{' '}
-                              Mg:{String(linked.frontmatter.magic)} A:{String(linked.frontmatter.armor)}{' '}
-                              HP:{String(linked.frontmatter.health)}
+                              H:{String(linked.frontmatter.melee)} A:{String(linked.frontmatter.ranged)}{' '}
+                              M:{String(linked.frontmatter.magic)} V:{String(linked.frontmatter.armor)}{' '}
+                              LK:{String(linked.frontmatter.health)}
                             </div>
                           )}
                         </div>

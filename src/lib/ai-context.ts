@@ -1,4 +1,5 @@
 import type { CampaignIndex } from './campaign/types';
+import { HERO_KIDS_CORE_RULES_PROMPT } from './rules/hero-kids-nl';
 
 export interface AssembledContext {
   contextText: string;
@@ -6,21 +7,23 @@ export interface AssembledContext {
 }
 
 export function buildStoryContext(index: CampaignIndex): AssembledContext {
-  const sources: string[] = ['config.yaml'];
+  const sources: string[] = ['config.yaml', 'Hero Kids Basisregels (NL)'];
   const parts: string[] = [
-    `# Campaign Config\nTitle: ${index.config.campaign_title}\nActive Heroes: ${
-      index.config.active_heroes.join(', ') || 'None specified'
-    }\nArt Style: ${index.config.art_style_prompt}`,
+    `# Campagne-instellingen\nTitel: ${index.config.campaign_title}\nActieve helden: ${
+      index.config.active_heroes.join(', ') || 'Geen geselecteerd'
+    }\nTekenstijl: ${index.config.art_style_prompt}`,
+    HERO_KIDS_CORE_RULES_PROMPT,
   ];
 
-  // Last 3 sessions (already sorted newest-first by session_number)
   const recentSessions = index.byCategory.sessions.slice(0, 3);
   if (recentSessions.length > 0) {
-    parts.push('# Recent Sessions (Last 3)');
+    parts.push('# Recente Sessies (laatste 3)');
     for (const s of recentSessions) {
       sources.push(`sessions/${s.slug}.md`);
       parts.push(
-        `## Session ${s.frontmatter.session_number ?? '?'}: ${s.displayTitle} (${s.frontmatter.status})\n${s.content.slice(0, 1500)}`
+        `## Sessie ${s.frontmatter.session_number ?? '?'}: ${s.displayTitle} (${
+          s.frontmatter.status === 'played' ? 'gespeeld' : 'gepland'
+        })\n${s.content.slice(0, 1500)}`
       );
     }
   }
@@ -30,21 +33,21 @@ export function buildStoryContext(index: CampaignIndex): AssembledContext {
   );
   const heroPool = activeHeroes.length > 0 ? activeHeroes : index.byCategory.heroes;
   if (heroPool.length > 0) {
-    parts.push('# Active Heroes');
+    parts.push('# Actieve Helden');
     for (const h of heroPool) {
       sources.push(`heroes/${h.slug}.md`);
       parts.push(
-        `- **${h.displayTitle}** ([[${h.slug}]]): Melee ${h.frontmatter.melee}, Ranged ${h.frontmatter.ranged}, Magic ${h.frontmatter.magic}, Armor ${h.frontmatter.armor}, HP ${h.frontmatter.health}. Special: ${h.frontmatter.special_move || 'None'}`
+        `- **${h.displayTitle}** ([[${h.slug}]]): Handwapen ${h.frontmatter.melee}, Afstand ${h.frontmatter.ranged}, Magie ${h.frontmatter.magic}, Verdediging ${h.frontmatter.armor}, Levenskracht ${h.frontmatter.health}. Speciaal: ${h.frontmatter.special_move || 'Geen'}`
       );
     }
   }
 
   if (index.byCategory.npcs.length > 0) {
-    parts.push('# Known NPCs');
+    parts.push('# Bekende Personages');
     for (const n of index.byCategory.npcs) {
       sources.push(`npcs/${n.slug}.md`);
       parts.push(
-        `- **${n.displayTitle}** ([[${n.slug}]]): ${n.frontmatter.role} | Attitude: ${n.frontmatter.attitude}`
+        `- **${n.displayTitle}** ([[${n.slug}]]): ${n.frontmatter.role} | Houding: ${n.frontmatter.attitude}`
       );
     }
   }
@@ -53,12 +56,12 @@ export function buildStoryContext(index: CampaignIndex): AssembledContext {
 }
 
 export function buildRulesetContext(index: CampaignIndex): AssembledContext {
-  const sources: string[] = ['config.yaml'];
+  const sources: string[] = ['config.yaml', 'Hero Kids Basisregels (NL)'];
   const parts: string[] = [
-    `# Campaign Config\nTitle: ${index.config.campaign_title}\nTone: Whimsical, kid-friendly Hero Kids tabletop RPG`,
+    `# Campagne-instellingen\nTitel: ${index.config.campaign_title}\nToon: Speels, spannend en kindvriendelijk Nederlands Hero Kids rollenspel (4–10 jaar)`,
+    HERO_KIDS_CORE_RULES_PROMPT,
   ];
 
-  // Prioritize house-rules.md and core-overview.md explicitly
   const rules = [...index.byCategory.rules].sort((a, b) => {
     const aScore = a.slug === 'house-rules' ? 0 : a.slug === 'core-overview' ? 1 : 2;
     const bScore = b.slug === 'house-rules' ? 0 : b.slug === 'core-overview' ? 1 : 2;
@@ -67,29 +70,30 @@ export function buildRulesetContext(index: CampaignIndex): AssembledContext {
 
   for (const r of rules) {
     sources.push(`rules/${r.slug}.md`);
-    parts.push(`# Rule: ${r.displayTitle} (${r.frontmatter.category})\n${r.content.slice(0, 3500)}`);
+    parts.push(`# Regel: ${r.displayTitle} (${r.frontmatter.category})\n${r.content.slice(0, 3500)}`);
   }
 
   return { contextText: parts.join('\n\n'), sources };
 }
 
 export function buildRecapContext(index: CampaignIndex): AssembledContext {
-  const sources: string[] = ['config.yaml'];
+  const sources: string[] = ['config.yaml', 'Hero Kids Basisregels (NL)'];
   const parts: string[] = [
-    `# Campaign\nTitle: ${index.config.campaign_title}`,
-    '# Existing Entities (reuse exact slug when appending notes to an existing file)',
+    `# Campagne\nTitel: ${index.config.campaign_title}`,
+    HERO_KIDS_CORE_RULES_PROMPT,
+    '# Bestaande Onderdelen (hergebruik exacte slug bij append_to_doc)',
   ];
 
   for (const doc of index.docs) {
     if (doc.category === 'rules') continue;
     sources.push(`${doc.category}/${doc.slug}.md`);
-    parts.push(`- [${doc.category}] slug: "${doc.slug}" | title: "${doc.displayTitle}"`);
+    parts.push(`- [${doc.category}] slug: "${doc.slug}" | titel: "${doc.displayTitle}"`);
   }
 
   const houseRules = index.byCategory.rules.find((r) => r.slug === 'house-rules');
   if (houseRules) {
     sources.push('rules/house-rules.md');
-    parts.push(`# House Rules\n${houseRules.content.slice(0, 2000)}`);
+    parts.push(`# Huisregels\n${houseRules.content.slice(0, 2000)}`);
   }
 
   return { contextText: parts.join('\n\n'), sources };

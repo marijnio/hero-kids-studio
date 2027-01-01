@@ -40,8 +40,8 @@ export function DashboardClient() {
     return (
       <div className="max-w-3xl mx-auto px-6 py-16">
         <div className="rounded-2xl border border-crimson-brand/30 bg-crimson-soft/50 p-6 text-crimson-brand">
-          <h1 className="font-display text-xl font-semibold mb-1">Could not load campaign</h1>
-          <p className="text-sm">{error || 'Unknown error.'}</p>
+          <h1 className="font-display text-xl font-semibold mb-1">Campagne kon niet worden geladen</h1>
+          <p className="text-sm">{error || 'Onbekende fout.'}</p>
         </div>
       </div>
     );
@@ -60,12 +60,12 @@ export function DashboardClient() {
   ].filter((d) => !d.frontmatter.has_3d_mini).length;
 
   const stats = [
-    { label: 'Heroes', count: index.byCategory.heroes.length, href: '/vault/heroes', Icon: Shield, tone: 'text-indigo-brand bg-indigo-soft' },
-    { label: 'NPCs', count: index.byCategory.npcs.length, href: '/vault/npcs', Icon: UserRound, tone: 'text-emerald-brand bg-emerald-soft' },
-    { label: 'Creatures', count: index.byCategory.creatures.length, href: '/vault/creatures', Icon: Skull, tone: 'text-crimson-brand bg-crimson-soft' },
-    { label: 'Items', count: index.byCategory.items.length, href: '/vault/items', Icon: Sparkles, tone: 'text-amber-deep bg-amber-soft' },
-    { label: 'Sessions', count: index.byCategory.sessions.length, href: '/sessions', Icon: Calendar, tone: 'text-[#463a2a] bg-[#ece6dc]' },
-    { label: 'Maps', count: index.maps.length, href: '/maps', Icon: MapIcon, tone: 'text-[#25526b] bg-[#e3edf2]' },
+    { label: 'Helden', count: index.byCategory.heroes.length, href: '/vault/heroes', Icon: Shield, tone: 'text-indigo-brand bg-indigo-soft' },
+    { label: 'Personages', count: index.byCategory.npcs.length, href: '/vault/npcs', Icon: UserRound, tone: 'text-emerald-brand bg-emerald-soft' },
+    { label: 'Monsters', count: index.byCategory.creatures.length, href: '/vault/creatures', Icon: Skull, tone: 'text-crimson-brand bg-crimson-soft' },
+    { label: 'Uitrusting', count: index.byCategory.items.length, href: '/vault/items', Icon: Sparkles, tone: 'text-amber-deep bg-amber-soft' },
+    { label: 'Sessies', count: index.byCategory.sessions.length, href: '/sessions', Icon: Calendar, tone: 'text-[#463a2a] bg-[#ece6dc]' },
+    { label: 'Plattegronden', count: index.maps.length, href: '/maps', Icon: MapIcon, tone: 'text-[#25526b] bg-[#e3edf2]' },
   ];
 
   return (
@@ -75,13 +75,13 @@ export function DashboardClient() {
         <div className="p-6 md:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="text-xs font-bold uppercase tracking-widest text-amber-brand">
-              Local-First Tabletop Studio · ./campaign/
+              Lokale Spelleider-studio · ./campaign/
             </div>
             <h1 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-ink">
               {index.config.campaign_title}
             </h1>
             <p className="text-sm text-ink-muted line-clamp-2">
-              <span className="font-semibold text-ink">Locked Art Style:</span>{' '}
+              <span className="font-semibold text-ink">Vaste tekenstijl:</span>{' '}
               {index.config.art_style_prompt}
             </p>
           </div>
@@ -92,28 +92,28 @@ export function DashboardClient() {
               onClick={() => openCreateModal('sessions')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-amber-deep transition-colors shadow-xs"
             >
-              <Plus className="w-4 h-4" /> New Session
+              <Plus className="w-4 h-4" /> Nieuwe Sessie
             </button>
             <button
               type="button"
               onClick={() => openCreateModal('creatures')}
               className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-parchment px-3.5 py-2 text-sm font-semibold text-ink hover:bg-linen transition-colors"
             >
-              <Plus className="w-4 h-4" /> New Creature
+              <Plus className="w-4 h-4" /> Nieuw Monster
             </button>
             <button
               type="button"
               onClick={() => openCreateModal('items')}
               className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-parchment px-3.5 py-2 text-sm font-semibold text-ink hover:bg-linen transition-colors"
             >
-              <Plus className="w-4 h-4" /> New Item
+              <Plus className="w-4 h-4" /> Nieuw Voorwerp
             </button>
             <button
               type="button"
               onClick={() => openCreateModal('npcs')}
               className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-parchment px-3.5 py-2 text-sm font-semibold text-ink hover:bg-linen transition-colors"
             >
-              <Plus className="w-4 h-4" /> New NPC
+              <Plus className="w-4 h-4" /> Nieuw Personage
             </button>
           </div>
         </div>
@@ -122,7 +122,7 @@ export function DashboardClient() {
         {heroRow.length > 0 && (
           <div className="border-t border-sand/80 bg-linen/45 px-6 py-4 flex flex-wrap items-center gap-4">
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-soft">
-              Active Party
+              Actieve Helden
             </span>
             <div className="flex flex-wrap gap-3">
               {heroRow.map((hero) => (
@@ -189,12 +189,12 @@ export function DashboardClient() {
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-ink">Recent Sessions</h2>
+            <h2 className="font-display text-xl font-semibold text-ink">Recente Sessies</h2>
             <Link
               href="/sessions"
               className="inline-flex items-center gap-1 text-xs font-semibold text-amber-deep hover:underline"
             >
-              View all <ArrowRight className="w-3.5 h-3.5" />
+              Alles bekijken <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -227,7 +227,7 @@ export function DashboardClient() {
                             : 'bg-amber-soft text-amber-deep'
                         }`}
                       >
-                        {isPlayed ? 'Played' : 'Planned'}
+                        {isPlayed ? 'Gespeeld' : 'Gepland'}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap text-xs text-ink-muted">
@@ -235,7 +235,7 @@ export function DashboardClient() {
                         <span>{String(session.frontmatter.date)}</span>
                       )}
                       {featured.length > 0 && (
-                        <span>· {featured.length} linked entities</span>
+                        <span>· {featured.length} gekoppelde onderdelen</span>
                       )}
                     </div>
                   </div>
@@ -244,13 +244,13 @@ export function DashboardClient() {
                       href={`/print?mode=session&slug=${session.slug}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-parchment px-3 py-1.5 text-xs font-semibold text-ink hover:bg-linen"
                     >
-                      <Printer className="w-3.5 h-3.5" /> Sheet
+                      <Printer className="w-3.5 h-3.5" /> Sessieblad
                     </Link>
                     <Link
                       href={`/editor/sessions/${session.slug}`}
                       className="inline-flex items-center gap-1 rounded-xl bg-ink px-3 py-1.5 text-xs font-semibold text-white hover:bg-ink/85"
                     >
-                      Open
+                      Openen
                     </Link>
                   </div>
                 </div>
@@ -276,18 +276,18 @@ export function DashboardClient() {
                     : 'bg-linen text-ink-muted'
                 }`}
               >
-                {aiStatus?.textConfigured ? 'AI Active' : 'Needs API Key'}
+                {aiStatus?.textConfigured ? 'AI actief' : 'API-sleutel nodig'}
               </span>
             </div>
             <h3 className="font-display text-lg font-semibold text-ink">
-              AI Session Recap Parser
+              AI Verslag-parser
             </h3>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Paste messy post-session notes and approve structured file updates—new NPCs, loot,
-              lore appends, and session summaries.
+              Plak rommelige aantekeningen na een speelsessie en keur voorgestelde nieuwe
+              personages, buit, aanvullingen en samenvattingen rustig goed.
             </p>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-deep pt-1">
-              Open Recap Parser <ArrowRight className="w-3.5 h-3.5" />
+              Open Verslag-parser <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
 
@@ -300,18 +300,18 @@ export function DashboardClient() {
                 <Printer className="w-5 h-5" />
               </div>
               <span className="rounded-full bg-crimson-soft text-crimson-brand px-2 py-0.5 text-[10px] font-bold">
-                {standeeNeededCount} need standee
+                {standeeNeededCount} {standeeNeededCount === 1 ? 'miniatuur' : 'miniaturen'} nodig
               </span>
             </div>
             <h3 className="font-display text-lg font-semibold text-ink">
-              Print-on-Command Studio
+              Printstudio
             </h3>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Print 3×3 cut-and-play cards, one-page DM session sheets, foldable paper standees,
-              and clean Player vs. DM Key maps.
+              Print 3×3 speelkaarten, 1-pagina spelleider-sessiebladen, genummerde opvouwbare
+              papieren miniaturen en schone spelerskaarten.
             </p>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-brand pt-1">
-              Launch Print Studio <ArrowRight className="w-3.5 h-3.5" />
+              Open Printstudio <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
 
@@ -320,10 +320,10 @@ export function DashboardClient() {
             className="flex items-center justify-between rounded-2xl border border-sand bg-linen/60 px-4 py-3.5 hover:bg-linen transition-colors"
           >
             <div className="flex items-center gap-3">
-              <BookOpen className="w-4 h-4 text-ink-muted" />
+              <BookOpen className="w-4 h-4 text-emerald-brand" />
               <div className="text-xs">
-                <div className="font-semibold text-ink">Living Ruleset Knowledge Base</div>
-                <div className="text-ink-muted">{index.byCategory.rules.length} rule docs injected into AI prompts</div>
+                <div className="font-semibold text-ink">Spelregels, Calculator &amp; Woordenlijst</div>
+                <div className="text-ink-muted">Officiële Hero Kids NL + {index.byCategory.rules.length} eigen regelbestanden</div>
               </div>
             </div>
             <ArrowRight className="w-4 h-4 text-ink-muted" />

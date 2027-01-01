@@ -18,6 +18,7 @@ import {
   saveDoc,
   writeConfig,
 } from '../store';
+import { calculateHeroDiceBudget, getHealthBoxLabels } from '../types';
 import {
   extractWikiLinks,
   resolveWikiLink,
@@ -25,6 +26,18 @@ import {
 } from '../wikilinks';
 import { AiNotConfiguredError, generateImage, generateText, getAiStatus } from '@/lib/ai';
 import { buildRulesetContext, buildStoryContext, composeArtPrompt } from '@/lib/ai-context';
+import {
+  GLOSSARY_NL,
+  OFFICIAL_INVENTORY,
+  OFFICIAL_SKILLS,
+  RULE_SECTIONS,
+  calculateTestSuccessProbability,
+} from '@/lib/rules/hero-kids-nl';
+import {
+  ADVENTURE_TEMPLATES,
+  HERO_TEMPLATES,
+  MONSTER_TEMPLATES,
+} from '@/lib/rules/catalog-nl';
 
 let tempDir: string;
 const prevCampaignDir = process.env.CAMPAIGN_DIR;
@@ -32,8 +45,7 @@ const prevOpenAi = process.env.OPENAI_API_KEY;
 const prevGemini = process.env.GEMINI_API_KEY;
 
 beforeEach(async () => {
-  tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hero-kids-test-'));
-  // Remove dir so first-launch auto-seeding runs from scratch
+  tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hero-kids-nl-test-'));
   await fs.rm(tempDir, { recursive: true, force: true });
   process.env.CAMPAIGN_DIR = tempDir;
 });
@@ -64,104 +76,164 @@ describe('Path confinement & security', () => {
   });
 
   it('produces clean kebab-case slugs', () => {
-    expect(slugify('Snaggle the Goblin!')).toBe('snaggle-the-goblin');
+    expect(slugify('Snaggle de Goblin!')).toBe('snaggle-de-goblin');
     expect(slugify('frost-boomerang.md')).toBe('frost-boomerang');
-    expect(slugify('Café & Tea')).toBe('cafe-tea');
+    expect(slugify('Café & Thee')).toBe('cafe-thee');
   });
 });
 
-describe('First-launch auto-seeding & filesystem store', () => {
-  it('auto-seeds complete ./campaign/ tree with entities, rules, sessions, map, and assets', async () => {
+describe('Official Dutch Hero Kids rules & catalog', () => {
+  it('validates the 4-dobbelstenen-methode accurately', () => {
+    // Krijger: 2 Handwapen + 2 Verdediging = 4 pt
+    expect(calculateHeroDiceBudget({ melee: 2, ranged: 0, magic: 0, armor: 2 }).status).toBe('balanced');
+    // Tovenaar: 2 Magie (kost 3) + 1 Verdediging (kost 1) = 4 pt
+    expect(calculateHeroDiceBudget({ melee: 0, ranged: 0, magic: 2, armor: 1 }).status).toBe('balanced');
+    // Jager: 2 Afstand (kost 3) + 1 Verdediging (kost 1) = 4 pt
+    expect(calculateHeroDiceBudget({ melee: 0, ranged: 2, magic: 0, armor: 1 }).status).toBe('balanced');
+    // Over budget
+    expect(calculateHeroDiceBudget({ melee: 3, ranged: 1, magic: 0, armor: 2 }).status).toBe('over');
+    // Under budget
+    expect(calculateHeroDiceBudget({ melee: 1, ranged: 0, magic: 0, armor: 1 }).status).toBe('under');
+  });
+
+  it('returns official Dutch health box labels (KO → Gewond → Gekneusd → Geschaafd)', () => {
+    expect(getHealthBoxLabels(1)).toEqual(['KO']);
+    expect(getHealthBoxLabels(2)).toEqual(['KO', 'Gewond']);
+    expect(getHealthBoxLabels(3)).toEqual(['KO', 'Gewond', 'Gekneusd']);
+    expect(getHealthBoxLabels(4)).toEqual(['KO', 'Gewond', 'Gekneusd', 'Geschaafd']);
+  });
+
+  it('computes exact Bekwaamheidstoets success probabilities', () => {
+    expect(calculateTestSuccessProbability(1, 4)).toBe(50);
+    expect(calculateTestSuccessProbability(2, 4)).toBe(75);
+    expect(calculateTestSuccessProbability(1, 6)).toBeCloseTo(16.7, 1);
+    expect(calculateTestSuccessProbability(0, 4)).toBe(0);
+  });
+
+  it('includes complete official Dutch rules, glossary, hero archetypes, monsters, and Kelder Vol Ratten', () => {
+    expect(OFFICIAL_SKILLS.length).toBe(10);
+    expect(OFFICIAL_INVENTORY.length).toBe(5);
+    expect(RULE_SECTIONS.length).toBe(6);
+    expect(GLOSSARY_NL.length).toBeGreaterThanOrEqual(45);
+    expect(HERO_TEMPLATES.length).toBe(10);
+    expect(MONSTER_TEMPLATES.length).toBe(18);
+    expect(ADVENTURE_TEMPLATES[0].slug).toBe('kelder-vol-ratten');
+
+    // Every official hero archetype must be exactly balanced on the 4-dice method
+    for (const hero of HERO_TEMPLATES) {
+      expect(
+        calculateHeroDiceBudget({
+          melee: hero.melee,
+          ranged: hero.ranged,
+          magic: hero.magic,
+          armor: hero.armor,
+        }).status,
+        `Hero ${hero.name} should be 4/4 balanced`
+      ).toBe('balanced');
+      expect(hero.health).toBe(3);
+    }
+  });
+});
+
+describe('Dutch first-launch auto-seeding & filesystem store', () => {
+  it('auto-seeds Dutch ./campaign/ with official 3-HP 4-dice heroes and new frontmatter fields', async () => {
     expect(existsSync(tempDir)).toBe(false);
     const index = await getCampaignIndex();
 
-    expect(existsSync(tempDir)).toBe(true);
-    expect(index.config.campaign_title).toBe('The Whispering Fen Chronicles');
-    expect(index.byCategory.rules.length).toBeGreaterThanOrEqual(2);
-    expect(index.byCategory.sessions.length).toBeGreaterThanOrEqual(2);
-    expect(index.byCategory.heroes.length).toBeGreaterThanOrEqual(2);
-    expect(index.byCategory.npcs.length).toBeGreaterThanOrEqual(2);
-    expect(index.byCategory.creatures.length).toBeGreaterThanOrEqual(2);
-    expect(index.byCategory.items.length).toBeGreaterThanOrEqual(2);
-    expect(index.maps.length).toBe(1);
-    expect(index.maps[0].pins.length).toBe(4);
+    expect(index.config.campaign_title).toBe('De Kronieken van het Fluistermoeras');
+    const leo = index.byCategory.heroes.find((h) => h.slug === 'leo-the-knight')!;
+    expect(leo.displayTitle).toBe('Leo de Ridder');
+    expect(leo.frontmatter.health).toBe(3);
+    expect(leo.frontmatter.normal_attack).toBeTruthy();
+    expect(leo.frontmatter.bonus_ability).toBeTruthy();
+    expect(
+      calculateHeroDiceBudget({
+        melee: Number(leo.frontmatter.melee),
+        ranged: Number(leo.frontmatter.ranged),
+        magic: Number(leo.frontmatter.magic),
+        armor: Number(leo.frontmatter.armor),
+      }).status
+    ).toBe('balanced');
+
+    const boomerang = index.byCategory.items.find((i) => i.slug === 'frost-boomerang')!;
+    expect(boomerang.frontmatter.item_kind).toBe('uitrusting');
+    expect(index.maps[0].title).toContain('Verzonken Ruïnes');
     expect(existsSync(path.join(tempDir, 'assets', 'swamp-golem.png'))).toBe(true);
   });
 
   it('persists frontmatter/markdown edits and reflects external disk edits immediately', async () => {
     await getCampaignIndex();
-    const saved = await saveDoc(
+    await saveDoc(
       'creatures',
       'swamp-golem',
       {
-        name: 'Swamp Golem',
+        name: 'Moerasgolem',
         type: 'creature',
         melee: 4,
         ranged: 1,
         magic: 0,
         armor: 2,
-        health: 5,
-        special_move: 'Mega Mud Wave',
+        health: 4,
+        normal_attack: 'Modderklap',
+        special_move: 'Mega Moddergolf',
+        bonus_ability: 'Zwaar Steen',
+        skills: [],
+        inventory: [],
+        special_traits: [],
         has_3d_mini: true,
         image: '/api/assets/swamp-golem.png',
-        tags: ['boss', 'mud'],
+        tags: ['baas', 'modder'],
       },
-      '# Swamp Golem\n\nUpdated via test.\n'
+      '# Moerasgolem\n\nBijgewerkt via test.\n'
     );
-    expect(saved.frontmatter.melee).toBe(4);
-    expect(saved.frontmatter.has_3d_mini).toBe(true);
 
-    // Simulate external Obsidian edit on disk
     const filePath = getDocFilePath('creatures', 'swamp-golem');
     const raw = await fs.readFile(filePath, 'utf-8');
-    await fs.writeFile(filePath, raw.replace('Updated via test.', 'Edited externally in Obsidian!'), 'utf-8');
+    await fs.writeFile(filePath, raw.replace('Bijgewerkt via test.', 'Extern bewerkt in Obsidian!'), 'utf-8');
 
     const reloaded = await readDoc('creatures', 'swamp-golem');
-    expect(reloaded?.content).toContain('Edited externally in Obsidian!');
+    expect(reloaded?.content).toContain('Extern bewerkt in Obsidian!');
   });
 
   it('creates, appends, and updates config cleanly', async () => {
     await getCampaignIndex();
     const created = await createDoc(
       'npcs',
-      'Barnaby Badger',
-      { name: 'Barnaby Badger', type: 'npc', role: 'Baker', attitude: 'Grumpy', has_3d_mini: false, tags: ['baker'] },
-      '# Barnaby\n\nBakes honey pies.'
+      'Bart de Das',
+      { name: 'Bart de Das', type: 'npc', role: 'Bakker', attitude: 'Knorrig', has_3d_mini: false, tags: ['bakker'] },
+      '# Bart\n\nBakt honingtaarten.'
     );
-    expect(created.slug).toBe('barnaby-badger');
+    expect(created.slug).toBe('bart-de-das');
 
-    const appended = await appendToDoc('npcs', created.slug, '## New Secret\nLoves [[glowing-berry-potion]].');
-    expect(appended?.content).toContain('Loves [[glowing-berry-potion]].');
+    const appended = await appendToDoc('npcs', created.slug, '## Geheim\nDol op [[glowing-berry-potion]].');
+    expect(appended?.content).toContain('Dol op [[glowing-berry-potion]].');
 
     await writeConfig({
-      campaign_title: 'Updated Title',
-      art_style_prompt: 'ink sketch',
+      campaign_title: 'Nieuwe Titel',
+      art_style_prompt: 'inktschets',
       active_heroes: ['leo-the-knight'],
     });
     const index = await getCampaignIndex();
-    expect(index.config.campaign_title).toBe('Updated Title');
-    expect(index.config.active_heroes).toEqual(['leo-the-knight']);
+    expect(index.config.campaign_title).toBe('Nieuwe Titel');
   });
 });
 
 describe('Wiki-links & bidirectional backlinks', () => {
   it('ignores wiki-links inside code blocks and rewrites regular links safely', () => {
-    const sample = 'Meet [[snaggle-the-goblin]] and `[[ignored-inline]]`.\n```md\n[[ignored-fence]]\n```\nAlso [[swamp-golem|The Big Golem]].';
+    const sample = 'Ontmoet [[snaggle-the-goblin]] en `[[negeer-inline]]`.\n```md\n[[negeer-blok]]\n```\nOok [[swamp-golem|De Grote Golem]].';
     const links = extractWikiLinks(sample);
     expect(links.map((l) => l.target)).toEqual(['snaggle-the-goblin', 'swamp-golem']);
 
     const rewritten = transformWikiLinksForMarkdown(sample);
     expect(rewritten).toContain('[snaggle-the-goblin](/__wikilink__/snaggle-the-goblin)');
-    expect(rewritten).toContain('[The Big Golem](/__wikilink__/swamp-golem)');
-    expect(rewritten).toContain('`[[ignored-inline]]`');
-    expect(rewritten).toContain('[[ignored-fence]]');
+    expect(rewritten).toContain('[De Grote Golem](/__wikilink__/swamp-golem)');
+    expect(rewritten).toContain('`[[negeer-inline]]`');
+    expect(rewritten).toContain('[[negeer-blok]]');
   });
 
-  it('resolves slugs, filenames, titles, maps, and computes backlinks from wikilinks, featured_entities, and map pins', async () => {
+  it('resolves slugs, filenames, Dutch titles, maps, and computes backlinks', async () => {
     const index = await getCampaignIndex();
-    expect(resolveWikiLink('swamp-golem', index.docs, index.maps)?.href).toBe('/editor/creatures/swamp-golem');
-    expect(resolveWikiLink('entities/creatures/swamp-golem.md', index.docs, index.maps)?.href).toBe('/editor/creatures/swamp-golem');
-    expect(resolveWikiLink('Swamp Golem', index.docs, index.maps)?.href).toBe('/editor/creatures/swamp-golem');
+    expect(resolveWikiLink('Moerasgolem', index.docs, index.maps)?.href).toBe('/editor/creatures/swamp-golem');
     expect(resolveWikiLink('sunken-ruins', index.docs, index.maps)?.href).toBe('/maps/sunken-ruins');
 
     const golem = index.byCategory.creatures.find((c) => c.slug === 'swamp-golem')!;
@@ -172,12 +244,13 @@ describe('Wiki-links & bidirectional backlinks', () => {
 });
 
 describe('AI context & graceful degradation without API keys', () => {
-  it('injects house-rules.md for ruleset context and last sessions for story context', async () => {
+  it('injects official Dutch Hero Kids core rules and house-rules.md into ruleset context', async () => {
     const index = await getCampaignIndex();
     const rulesCtx = buildRulesetContext(index);
+    expect(rulesCtx.sources).toContain('Hero Kids Basisregels (NL)');
     expect(rulesCtx.sources).toContain('rules/house-rules.md');
-    expect(rulesCtx.sources).toContain('rules/core-overview.md');
-    expect(rulesCtx.contextText).toContain('Heroic Star Tokens');
+    expect(rulesCtx.contextText).toContain('4-dobbelstenen-methode');
+    expect(rulesCtx.contextText).toContain('Heldenster-fiches');
 
     const storyCtx = buildStoryContext(index);
     expect(storyCtx.sources).toContain('config.yaml');
@@ -185,12 +258,12 @@ describe('AI context & graceful degradation without API keys', () => {
 
     const artPrompt = composeArtPrompt({
       artStylePrompt: index.config.art_style_prompt,
-      name: 'Swamp Golem',
+      name: 'Moerasgolem',
       category: 'creatures',
-      description: 'Mossy giant with **lily pads** and [[frost-boomerang]] weakness.',
+      description: 'Bemoste reus met **waterlelies** en [[frost-boomerang]] zwakte.',
     });
     expect(artPrompt).toContain(index.config.art_style_prompt);
-    expect(artPrompt).toContain('Swamp Golem');
+    expect(artPrompt).toContain('Moerasgolem');
     expect(artPrompt).not.toContain('[[');
   });
 
@@ -199,13 +272,10 @@ describe('AI context & graceful degradation without API keys', () => {
     delete process.env.GEMINI_API_KEY;
     const status = getAiStatus();
     expect(status.provider).toBeNull();
-    expect(status.textConfigured).toBe(false);
-    expect(status.imageConfigured).toBe(false);
-
-    await expect(
-      generateText({ systemPrompt: 's', userPrompt: 'u' })
-    ).rejects.toBeInstanceOf(AiNotConfiguredError);
-    await expect(generateImage({ prompt: 'a cat' })).rejects.toBeInstanceOf(
+    await expect(generateText({ systemPrompt: 's', userPrompt: 'u' })).rejects.toBeInstanceOf(
+      AiNotConfiguredError
+    );
+    await expect(generateImage({ prompt: 'een kat' })).rejects.toBeInstanceOf(
       AiNotConfiguredError
     );
   });

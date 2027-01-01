@@ -24,7 +24,7 @@ function CreateDocDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError('Please enter a name or title.');
+      setError('Vul een naam of titel in.');
       return;
     }
     setSubmitting(true);
@@ -37,14 +37,14 @@ function CreateDocDialog({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Could not create file.');
+        throw new Error(data.error || 'Kon bestand niet aanmaken.');
       }
       await refresh();
       onClose();
-      showToast(`Created ${CATEGORY_SINGULAR[category]}: ${data.doc.displayTitle}`);
+      showToast(`${CATEGORY_SINGULAR[category]} aangemaakt: ${data.doc.displayTitle}`);
       router.push(`/editor/${category}/${data.doc.slug}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create file.');
+      setError(err instanceof Error ? err.message : 'Aanmaken mislukt.');
     } finally {
       setSubmitting(false);
     }
@@ -60,13 +60,13 @@ function CreateDocDialog({
       <div className="w-full max-w-md rounded-2xl border border-sand bg-cream shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-sand/80 bg-linen/60">
           <h2 id="create-doc-title" className="font-display text-lg font-semibold text-ink">
-            Create New {CATEGORY_SINGULAR[category]}
+            Nieuw {CATEGORY_SINGULAR[category].toLowerCase()} aanmaken
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-ink-muted hover:bg-sand/50 hover:text-ink"
-            aria-label="Close modal"
+            aria-label="Sluit venster"
           >
             <X className="w-4 h-4" />
           </button>
@@ -75,7 +75,7 @@ function CreateDocDialog({
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
             <label htmlFor="create-doc-category" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
-              Category
+              Categorie
             </label>
             <select
               id="create-doc-category"
@@ -93,7 +93,7 @@ function CreateDocDialog({
 
           <div>
             <label htmlFor="create-doc-name" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
-              {category === 'sessions' || category === 'rules' ? 'Title' : 'Name'}
+              {category === 'sessions' || category === 'rules' ? 'Titel' : 'Naam'}
             </label>
             <input
               id="create-doc-name"
@@ -103,14 +103,14 @@ function CreateDocDialog({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={
                 category === 'creatures'
-                  ? 'e.g., Bramble Toad'
+                  ? 'bijv. Modderkikker'
                   : category === 'items'
-                    ? 'e.g., Whispering Compass'
+                    ? 'bijv. Fluisterkompas'
                     : category === 'npcs'
-                      ? 'e.g., Barnaby the Badger'
+                      ? 'bijv. Bart de Das'
                       : category === 'sessions'
-                        ? 'e.g., The Lantern Festival'
-                        : 'Enter title...'
+                        ? 'bijv. Het Lantaarnfeest'
+                        : 'Vul titel in...'
               }
               className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-amber-brand/40"
             />
@@ -128,7 +128,7 @@ function CreateDocDialog({
               onClick={onClose}
               className="rounded-xl px-4 py-2 text-sm font-medium text-ink-muted hover:bg-linen transition-colors"
             >
-              Cancel
+              Annuleren
             </button>
             <button
               type="submit"
@@ -136,7 +136,7 @@ function CreateDocDialog({
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-brand px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-amber-deep disabled:opacity-60 transition-colors"
             >
               <Plus className="w-4 h-4" />
-              {submitting ? 'Creating...' : `Create ${CATEGORY_SINGULAR[category]}`}
+              {submitting ? 'Aanmaken...' : `${CATEGORY_SINGULAR[category]} aanmaken`}
             </button>
           </div>
         </form>

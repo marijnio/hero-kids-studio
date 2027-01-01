@@ -62,20 +62,20 @@ export function EntityArtActions({
       if (!res.ok) {
         if (data.composedPrompt) {
           setPromptModal({
-            message: data.error || 'Image generation failed.',
+            message: data.error || 'Illustratie genereren mislukt.',
             composedPrompt: data.composedPrompt,
           });
         } else {
-          showToast(data.error || 'Art generation failed.', 'error');
+          showToast(data.error || 'Illustratie genereren mislukt.', 'error');
         }
         return;
       }
 
       onImageUpdated(data.rawImageUrl);
       await refresh();
-      showToast('Artwork generated and saved to ./campaign/assets/');
+      showToast('Illustratie opgeslagen in ./campaign/assets/');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Network error.', 'error');
+      showToast(err instanceof Error ? err.message : 'Netwerkfout.', 'error');
     } finally {
       setGenerating(false);
     }
@@ -95,12 +95,12 @@ export function EntityArtActions({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Upload failed.');
+        throw new Error(data.error || 'Uploaden mislukt.');
       }
       onImageUpdated(data.url);
-      showToast('Image uploaded! Save to update the file.');
+      showToast('Afbeelding geüpload! Sla op om de wijziging vast te leggen.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
+      showToast(err instanceof Error ? err.message : 'Uploaden mislukt.', 'error');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -114,7 +114,7 @@ export function EntityArtActions({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      showToast('Could not copy to clipboard.', 'error');
+      showToast('Kon niet naar klembord kopiëren.', 'error');
     }
   };
 
@@ -128,14 +128,14 @@ export function EntityArtActions({
           className={`inline-flex items-center gap-1.5 rounded-lg border border-amber-brand/35 bg-amber-soft text-amber-deep font-semibold hover:bg-amber-brand hover:text-white transition-colors disabled:opacity-60 ${
             compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-xs'
           }`}
-          title="Generate cohesive artwork using config.yaml art_style_prompt"
+          title="Genereer passende illustratie met de tekenstijl uit config.yaml"
         >
           {generating ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
             <Sparkles className="w-3.5 h-3.5" />
           )}
-          <span>{generating ? 'Painting...' : 'Generate Art'}</span>
+          <span>{generating ? 'Bezig...' : 'Genereer Illustratie'}</span>
         </button>
 
         <button
@@ -145,14 +145,14 @@ export function EntityArtActions({
           className={`inline-flex items-center gap-1.5 rounded-lg border border-sand bg-cream text-ink font-medium hover:bg-linen transition-colors disabled:opacity-60 ${
             compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-xs'
           }`}
-          title="Upload a custom image to ./campaign/assets/"
+          title="Upload een eigen afbeelding naar ./campaign/assets/"
         >
           {uploading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
             <Upload className="w-3.5 h-3.5" />
           )}
-          <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
+          <span>{uploading ? 'Uploaden...' : 'Upload'}</span>
         </button>
 
         <input
@@ -175,14 +175,14 @@ export function EntityArtActions({
               <div className="flex items-center gap-2 text-amber-deep">
                 <ImagePlus className="w-4 h-4" />
                 <h3 className="font-display font-semibold text-base">
-                  Locked-Style Art Prompt Ready
+                  Tekenprompt Klaar voor Gebruik
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPromptModal(null)}
                 className="p-1 rounded-lg hover:bg-sand/50 text-ink-muted"
-                aria-label="Close art prompt modal"
+                aria-label="Sluit venster"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -195,7 +195,7 @@ export function EntityArtActions({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                    Composed Prompt (includes config.yaml art style)
+                    Samengestelde prompt (inclusief config.yaml tekenstijl)
                   </span>
                   <button
                     type="button"
@@ -203,7 +203,7 @@ export function EntityArtActions({
                     className="inline-flex items-center gap-1 rounded-md border border-sand bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-linen"
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-emerald-brand" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copied ? 'Copied!' : 'Copy Prompt'}
+                    {copied ? 'Gekopieerd!' : 'Kopieer Prompt'}
                   </button>
                 </div>
                 <textarea
@@ -221,14 +221,14 @@ export function EntityArtActions({
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-deep hover:underline"
                 >
                   <Settings className="w-3.5 h-3.5" />
-                  Edit Global Art Style &amp; Provider Setup
+                  Tekenstijl &amp; AI-provider instellen
                 </Link>
                 <button
                   type="button"
                   onClick={() => setPromptModal(null)}
                   className="rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-ink/85"
                 >
-                  Done
+                  Klaar
                 </button>
               </div>
             </div>

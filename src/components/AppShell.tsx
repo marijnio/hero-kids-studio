@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Compass,
   Feather,
+  HelpCircle,
   Map as MapIcon,
   Menu,
   Printer,
@@ -22,8 +23,10 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
+import { CATEGORY_LABELS } from '@/lib/campaign/paths';
 import { useCampaign } from './CampaignProvider';
 import { CreateDocModal } from './CreateDocModal';
+import { QuickRulesDrawer } from './QuickRulesDrawer';
 
 interface NavItem {
   label: string;
@@ -38,26 +41,26 @@ const NAV_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
     heading: 'Studio',
     items: [
       { label: 'Dashboard', href: '/', Icon: Compass },
-      { label: 'Rules', href: '/rules', Icon: BookOpen, countKey: 'rules', matchPrefix: '/rules' },
-      { label: 'Sessions', href: '/sessions', Icon: Calendar, countKey: 'sessions', matchPrefix: '/sessions' },
+      { label: 'Spelregels', href: '/rules', Icon: BookOpen, countKey: 'rules', matchPrefix: '/rules' },
+      { label: 'Sessies', href: '/sessions', Icon: Calendar, countKey: 'sessions', matchPrefix: '/sessions' },
     ],
   },
   {
-    heading: 'Visual Vault',
+    heading: 'Visuele Kluis',
     items: [
-      { label: 'Heroes', href: '/vault/heroes', Icon: Shield, countKey: 'heroes', matchPrefix: '/vault/heroes' },
-      { label: 'NPCs', href: '/vault/npcs', Icon: UserRound, countKey: 'npcs', matchPrefix: '/vault/npcs' },
-      { label: 'Creatures', href: '/vault/creatures', Icon: Skull, countKey: 'creatures', matchPrefix: '/vault/creatures' },
-      { label: 'Items', href: '/vault/items', Icon: Sparkles, countKey: 'items', matchPrefix: '/vault/items' },
+      { label: 'Helden', href: '/vault/heroes', Icon: Shield, countKey: 'heroes', matchPrefix: '/vault/heroes' },
+      { label: 'Personages', href: '/vault/npcs', Icon: UserRound, countKey: 'npcs', matchPrefix: '/vault/npcs' },
+      { label: 'Monsters', href: '/vault/creatures', Icon: Skull, countKey: 'creatures', matchPrefix: '/vault/creatures' },
+      { label: 'Uitrusting', href: '/vault/items', Icon: Sparkles, countKey: 'items', matchPrefix: '/vault/items' },
     ],
   },
   {
-    heading: 'Tabletop Prep',
+    heading: 'Tafelvoorbereiding',
     items: [
-      { label: 'Maps', href: '/maps', Icon: MapIcon, countKey: 'maps', matchPrefix: '/maps' },
-      { label: 'Recap Parser', href: '/recap', Icon: ScrollText, matchPrefix: '/recap' },
-      { label: 'Print Studio', href: '/print', Icon: Printer, matchPrefix: '/print' },
-      { label: 'Settings', href: '/settings', Icon: Settings, matchPrefix: '/settings' },
+      { label: 'Plattegronden', href: '/maps', Icon: MapIcon, countKey: 'maps', matchPrefix: '/maps' },
+      { label: 'Verslag-parser', href: '/recap', Icon: ScrollText, matchPrefix: '/recap' },
+      { label: 'Printstudio', href: '/print', Icon: Printer, matchPrefix: '/print' },
+      { label: 'Instellingen', href: '/settings', Icon: Settings, matchPrefix: '/settings' },
     ],
   },
 ];
@@ -70,6 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [rulesDrawerOpen, setRulesDrawerOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -79,6 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setSearchOpen((prev) => !prev);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
+        setRulesDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -100,13 +105,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           !q ||
           d.displayTitle.toLowerCase().includes(q) ||
           d.slug.toLowerCase().includes(q) ||
-          d.category.toLowerCase().includes(q)
+          CATEGORY_LABELS[d.category].toLowerCase().includes(q)
       )
       .slice(0, 12)
       .map((d) => ({
         key: `${d.category}/${d.slug}`,
         title: d.displayTitle,
-        badge: d.category,
+        badge: CATEGORY_LABELS[d.category],
         href: `/editor/${d.category}/${d.slug}`,
       }));
 
@@ -115,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .map((m) => ({
         key: `map/${m.slug}`,
         title: m.title,
-        badge: 'map',
+        badge: 'Plattegrond',
         href: `/maps/${m.slug}`,
       }));
 
@@ -145,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Hero Kids Studio
               </div>
               <div className="text-[11px] text-ink-muted truncate">
-                {index?.config.campaign_title || 'Campaign Tabletop'}
+                {index?.config.campaign_title || 'Campagnestudio'}
               </div>
             </div>
           )}
@@ -156,7 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMobileOpen(false)}
             className="rounded-lg p-1.5 text-ink-muted hover:bg-sand/60"
-            aria-label="Close navigation"
+            aria-label="Sluit navigatie"
           >
             <X className="w-4 h-4" />
           </button>
@@ -166,8 +171,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setCollapsed(true)}
               className="rounded-lg p-1.5 text-ink-muted hover:bg-sand/60 hover:text-ink"
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
+              aria-label="Zijbalk inklappen"
+              title="Zijbalk inklappen"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -175,23 +180,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </div>
 
-      {/* Expand button when collapsed */}
       {collapsed && !isMobile && (
         <div className="flex justify-center pt-2">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
             className="rounded-lg p-1.5 text-ink-muted hover:bg-sand/60 hover:text-ink"
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
+            aria-label="Zijbalk uitklappen"
+            title="Zijbalk uitklappen"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Quick Search Trigger */}
-      <div className={`px-3 pt-3 ${collapsed && !isMobile ? 'flex justify-center' : ''}`}>
+      {/* Quick Search & Rules Drawer triggers */}
+      <div className={`px-3 pt-3 space-y-1.5 ${collapsed && !isMobile ? 'flex flex-col items-center' : ''}`}>
         <button
           type="button"
           onClick={() => {
@@ -202,17 +206,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`flex items-center gap-2 rounded-xl border border-sand bg-cream/80 text-ink-muted hover:border-sand-strong hover:text-ink transition-colors ${
             collapsed && !isMobile ? 'p-2 justify-center' : 'w-full px-3 py-1.5 text-xs'
           }`}
-          title="Quick jump (Ctrl/Cmd + K)"
+          title="Snel zoeken (Ctrl/Cmd + K)"
         >
           <Search className="w-3.5 h-3.5 shrink-0" />
           {(!collapsed || isMobile) && (
             <>
-              <span className="flex-1 text-left">Jump to file...</span>
+              <span className="flex-1 text-left">Spring naar bestand...</span>
               <kbd className="rounded border border-sand bg-parchment px-1.5 py-0.5 text-[10px] font-mono text-ink-soft">
                 ⌘K
               </kbd>
             </>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setRulesDrawerOpen(true);
+            setMobileOpen(false);
+          }}
+          className={`flex items-center gap-2 rounded-xl border border-emerald-brand/30 bg-emerald-soft/60 text-emerald-brand hover:bg-emerald-soft transition-colors font-semibold ${
+            collapsed && !isMobile ? 'p-2 justify-center' : 'w-full px-3 py-1.5 text-xs'
+          }`}
+          title="Open Spelregels Spiekbrief"
+        >
+          <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+          {(!collapsed || isMobile) && <span>Spiekbrief &amp; Woordenlijst</span>}
         </button>
       </div>
 
@@ -272,7 +291,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors hover:bg-sand/45 ${
             collapsed && !isMobile ? 'justify-center' : ''
           }`}
-          title="AI provider configuration"
+          title="AI-provider instellingen"
         >
           <span
             className={`h-2 w-2 rounded-full shrink-0 ${
@@ -283,11 +302,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="min-w-0 leading-tight">
               <div className="font-semibold text-ink truncate">
                 {aiStatus?.textConfigured
-                  ? `${aiStatus.provider === 'openai' ? 'OpenAI' : 'Gemini'} Ready`
-                  : 'Local Mode (No AI Key)'}
+                  ? `${aiStatus.provider === 'openai' ? 'OpenAI' : 'Gemini'} gereed`
+                  : 'Lokale modus (geen AI-sleutel)'}
               </div>
               <div className="text-[10px] text-ink-muted truncate">
-                {aiStatus?.textConfigured ? aiStatus.textModel : 'Add key in .env.local'}
+                {aiStatus?.textConfigured ? aiStatus.textModel : 'Stel sleutel in via .env.local'}
               </div>
             </div>
           )}
@@ -313,24 +332,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setMobileOpen(true)}
           className="rounded-lg p-2 text-ink hover:bg-sand/50"
-          aria-label="Open navigation"
+          aria-label="Open navigatie"
         >
           <Menu className="w-5 h-5" />
         </button>
         <Link href="/" className="font-display text-base font-semibold text-ink">
           Hero Kids Studio
         </Link>
-        <button
-          type="button"
-          onClick={() => {
-            setQuery('');
-            setSearchOpen(true);
-          }}
-          className="rounded-lg p-2 text-ink hover:bg-sand/50"
-          aria-label="Quick search"
-        >
-          <Search className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setRulesDrawerOpen(true)}
+            className="rounded-lg p-2 text-emerald-brand hover:bg-emerald-soft"
+            aria-label="Open Spelregels Spiekbrief"
+          >
+            <HelpCircle className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setSearchOpen(true);
+            }}
+            className="rounded-lg p-2 text-ink hover:bg-sand/50"
+            aria-label="Snel zoeken"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
@@ -349,6 +378,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Create Document Modal */}
       <CreateDocModal />
 
+      {/* Global Quick Rules Drawer */}
+      <QuickRulesDrawer
+        open={rulesDrawerOpen}
+        onClose={() => setRulesDrawerOpen(false)}
+      />
+
       {/* Cmd/Ctrl+K Quick Jump Modal */}
       {searchOpen && (
         <div
@@ -366,7 +401,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to any hero, creature, NPC, item, session, rule, or map..."
+                placeholder="Spring naar held, monster, personage, sessie, regel of kaart..."
                 className="flex-1 bg-transparent text-sm text-ink placeholder:text-ink-soft focus:outline-none"
               />
               <button
@@ -379,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="max-h-80 overflow-y-auto p-2">
               {quickResults.length === 0 ? (
-                <p className="text-sm text-ink-muted text-center py-8">No matching campaign files.</p>
+                <p className="text-sm text-ink-muted text-center py-8">Geen passende bestanden gevonden.</p>
               ) : (
                 quickResults.map((item) => (
                   <button

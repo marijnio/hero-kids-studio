@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const RecapRequestSchema = z.object({
-  notes: z.string().min(10, 'Paste at least a short sentence of session notes.'),
+  notes: z.string().min(10, 'Plak minstens een korte zin met sessienotities.'),
   targetSessionSlug: z.string().optional(),
   sessionTitle: z.string().optional(),
 });
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const parsed = RecapRequestSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Please paste your session notes first.', details: parsed.error.flatten() },
+        { error: 'Plak eerst je sessienotities.', details: parsed.error.flatten() },
         { status: 400 }
       );
     }
@@ -52,24 +52,23 @@ export async function POST(request: Request) {
       ) + 1;
 
     const systemPrompt = [
-      'You are an organized Hero Kids campaign archivist.',
-      'Parse the DM’s messy post-session brain dump into a structured checklist of proposed file updates.',
-      'NEVER assume files are auto-saved; these are proposals for DM review.',
-      'Match existing entity slugs exactly when proposing "append_to_doc".',
-      'Obey house rules when inventing stats for any newly encountered creature or item.',
-      'Return STRICT JSON matching:',
+      'Je bent een nauwkeurige Nederlandse Hero Kids campagne-archivaris.',
+      'Zet de rommelige sessienotities van de Spelleider om in een gestructureerde lijst van VOORGESTELDE bestandswijzigingen.',
+      'Gebruik bij "append_to_doc" exact de bestaande slug uit de context.',
+      'Volg bij nieuwe monsters of voorwerpen altijd de officiële Hero Kids regels en huisregels.',
+      'Schrijf alles in het Nederlands en geef STRIKT geldige JSON terug:',
       `{
-  "summary": "1-2 sentence overview",
+  "summary": "Korte samenvatting in 1–2 zinnen",
   "proposals": [
     {
       "id": "prop-1",
       "actionType": "create_entity" | "append_to_doc" | "save_session_summary",
       "category": "sessions" | "npcs" | "creatures" | "items" | "heroes" | "rules",
       "slug": "kebab-case-slug",
-      "title": "Human Title",
-      "reason": "Why this update is proposed",
-      "frontmatter": { "...optional YAML frontmatter for create/save..." },
-      "markdown": "Markdown body to create or append (include [[wiki-links]])"
+      "title": "Leesbare titel",
+      "reason": "Waarom dit voorstel handig is",
+      "frontmatter": { "...optionele YAML frontmatter..." },
+      "markdown": "Nederlandse Markdown inhoud (met [[wiki-links]])"
     }
   ]
 }`,
@@ -78,11 +77,11 @@ export async function POST(request: Request) {
     const userPrompt = [
       ctx.contextText,
       parsed.data.targetSessionSlug
-        ? `# Target Session to Update\nslug: "${parsed.data.targetSessionSlug}"`
-        : `# Suggested New Session Number\n${nextSessionNum} (title suggestion: "${
-            parsed.data.sessionTitle || `Session ${nextSessionNum} Recap`
+        ? `# Doelsessie om aan te vullen\nslug: "${parsed.data.targetSessionSlug}"`
+        : `# Voorgesteld nieuw sessienummer\n${nextSessionNum} (titelsuggestie: "${
+            parsed.data.sessionTitle || `Sessie ${nextSessionNum} Verslag`
           }")`,
-      `# Raw Post-Session Notes\n${parsed.data.notes}`,
+      `# Ruwe sessienotities\n${parsed.data.notes}`,
     ].join('\n\n');
 
     const raw = await generateText({ systemPrompt, userPrompt, expectJson: true });
@@ -109,7 +108,7 @@ export async function POST(request: Request) {
       );
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Recap parsing failed.' },
+      { error: err instanceof Error ? err.message : 'Verwerken van verslag mislukt.' },
       { status: 500 }
     );
   }

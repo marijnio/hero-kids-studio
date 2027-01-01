@@ -56,7 +56,7 @@ export function PrintSessionSheet({
   if (!session) {
     return (
       <div className="rounded-2xl border border-dashed border-sand-strong bg-cream p-10 text-center text-sm text-ink-muted">
-        Select a session above to compile its One-Page DM Cheat Sheet.
+        Kies hierboven een sessie om het 1-pagina Spelleider-sessieblad samen te stellen.
       </div>
     );
   }
@@ -67,37 +67,35 @@ export function PrintSessionSheet({
     <article
       className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm p-6 print:p-0 space-y-4 text-ink`}
     >
-      {/* Header */}
       <header className="border-b-2 border-ink pb-2.5 flex items-end justify-between gap-4">
         <div>
           <div className="text-[9px] font-bold uppercase tracking-widest text-amber-brand">
-            {index.config.campaign_title} · DM Session Sheet
+            {index.config.campaign_title} · Spelleider-sessieblad
           </div>
           <h2 className="font-display text-2xl font-bold text-ink leading-tight mt-0.5">
             #{String(session.frontmatter.session_number ?? '?').padStart(2, '0')} — {session.displayTitle}
           </h2>
         </div>
         <div className="text-right text-[10px] font-mono text-ink-muted shrink-0">
-          <div>{String(session.frontmatter.date || 'Unscheduled')}</div>
-          <div className="uppercase font-bold text-ink">{String(session.frontmatter.status || 'planned')}</div>
+          <div>{String(session.frontmatter.date || 'Ongepland')}</div>
+          <div className="uppercase font-bold text-ink">
+            {session.frontmatter.status === 'played' ? 'Gespeeld' : 'Gepland'}
+          </div>
         </div>
       </header>
 
-      {/* Two-Column Compact Layout */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        {/* Session Notes & Encounters */}
         <div className="md:col-span-7 space-y-2 text-[11px] leading-snug">
           <div className="rounded-lg border border-sand/80 p-3 bg-white">
             <MarkdownPreview markdown={session.content} compact />
           </div>
         </div>
 
-        {/* Stat Blocks & Entities */}
         <div className="md:col-span-5 space-y-3">
           {linkedEntities.combatants.length > 0 && (
             <section className="space-y-1.5 print-avoid-break">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-crimson-brand border-b border-sand pb-0.5">
-                Combatant Stat Blocks
+                Helden &amp; Monsters (Statblokken)
               </h3>
               {linkedEntities.combatants.map((c) => (
                 <div
@@ -106,7 +104,9 @@ export function PrintSessionSheet({
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-display text-xs font-bold text-ink">{c.displayTitle}</span>
-                    <span className="text-[8px] font-bold uppercase text-ink-soft">{CATEGORY_SINGULAR[c.category]}</span>
+                    <span className="text-[8px] font-bold uppercase text-ink-soft">
+                      {CATEGORY_SINGULAR[c.category]}
+                    </span>
                   </div>
                   <DicePoolStrip
                     compact
@@ -118,8 +118,13 @@ export function PrintSessionSheet({
                     health={Number(c.frontmatter.health)}
                   />
                   {Boolean(c.frontmatter.special_move) && (
-                    <p className="text-[9px] text-ink-muted leading-tight">
-                      <strong>Special:</strong> {String(c.frontmatter.special_move)}
+                    <p className="text-[8.5px] text-ink-muted leading-tight">
+                      <strong>Speciaal:</strong> {String(c.frontmatter.special_move)}
+                    </p>
+                  )}
+                  {Boolean(c.frontmatter.bonus_ability) && (
+                    <p className="text-[8.5px] text-ink-muted leading-tight">
+                      <strong>Bonus:</strong> {String(c.frontmatter.bonus_ability)}
                     </p>
                   )}
                 </div>
@@ -130,7 +135,7 @@ export function PrintSessionSheet({
           {linkedEntities.npcs.length > 0 && (
             <section className="space-y-1 print-avoid-break">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-emerald-brand border-b border-sand pb-0.5">
-                Key NPCs
+                Belangrijke Personages
               </h3>
               {linkedEntities.npcs.map((n) => (
                 <div
@@ -139,7 +144,7 @@ export function PrintSessionSheet({
                 >
                   <div className="font-bold text-ink">{n.displayTitle}</div>
                   <div className="text-ink-muted">
-                    {String(n.frontmatter.role || 'NPC')} · {String(n.frontmatter.attitude || '')}
+                    {String(n.frontmatter.role || 'Personage')} · {String(n.frontmatter.attitude || '')}
                   </div>
                 </div>
               ))}
@@ -149,7 +154,7 @@ export function PrintSessionSheet({
           {linkedEntities.items.length > 0 && (
             <section className="space-y-1 print-avoid-break">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-amber-deep border-b border-sand pb-0.5">
-                Items &amp; Loot
+                Uitrusting &amp; Voorwerpen
               </h3>
               {linkedEntities.items.map((item) => (
                 <div
@@ -170,10 +175,9 @@ export function PrintSessionSheet({
             </section>
           )}
 
-          {/* Scratch Pad */}
           <section className="rounded-md border border-dashed border-sand-strong p-2.5 space-y-1.5 print-avoid-break">
             <div className="text-[9px] font-bold uppercase tracking-wider text-ink-soft">
-              Live Table Notes &amp; Star Tokens
+              Speltafel-notities &amp; Heldensterren
             </div>
             <div className="h-24 border-b border-sand/60" />
           </section>

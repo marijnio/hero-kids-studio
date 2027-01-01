@@ -68,8 +68,8 @@ export async function POST(
     const defaultBody =
       parsed.data.content ??
       (category === 'sessions'
-        ? `# ${parsed.data.title}\n\n## Opening Hook\n\n## Encounters\n\n## Rewards & Plot Hooks\n`
-        : `# ${parsed.data.title}\n\nAdd lore, visual details, and tabletop hooks here.\n`);
+        ? `# ${parsed.data.title}\n\n## Introductie (Voorlezen)\n\n## Bijzonderheden\n\n## Bekwaamheidstoetsen\n\n## Monsters & Schaling\n\n## Tactieken & Uitkomst\n`
+        : `# ${parsed.data.title}\n\nBeschrijf hier uiterlijk, verhaalhaakjes en bijzonderheden.\n`);
 
     const doc = await createDoc(
       category,

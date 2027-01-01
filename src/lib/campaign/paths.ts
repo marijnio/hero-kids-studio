@@ -27,21 +27,21 @@ export const CATEGORY_DIRS: Record<DocCategory | 'maps' | 'assets', string> = {
 };
 
 export const CATEGORY_LABELS: Record<DocCategory, string> = {
-  rules: 'Rules',
-  sessions: 'Sessions',
-  heroes: 'Heroes',
-  npcs: 'NPCs',
-  creatures: 'Creatures',
-  items: 'Items',
+  rules: 'Spelregels',
+  sessions: 'Sessies',
+  heroes: 'Helden',
+  npcs: 'Personages',
+  creatures: 'Monsters',
+  items: 'Uitrusting',
 };
 
 export const CATEGORY_SINGULAR: Record<DocCategory, string> = {
-  rules: 'Rule',
-  sessions: 'Session',
-  heroes: 'Hero',
-  npcs: 'NPC',
-  creatures: 'Creature',
-  items: 'Item',
+  rules: 'Regel',
+  sessions: 'Sessie',
+  heroes: 'Held',
+  npcs: 'Personage',
+  creatures: 'Monster',
+  items: 'Voorwerp',
 };
 
 export class PathSecurityError extends Error {

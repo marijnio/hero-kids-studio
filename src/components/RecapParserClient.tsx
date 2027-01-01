@@ -11,7 +11,7 @@ import {
   Sparkles,
   FilePenLine,
 } from 'lucide-react';
-import type { DocCategory } from '@/lib/campaign/paths';
+import { CATEGORY_LABELS, type DocCategory } from '@/lib/campaign/paths';
 import { useCampaign } from './CampaignProvider';
 import { MarkdownPreview } from './MarkdownPreview';
 
@@ -57,13 +57,13 @@ export function RecapParserClient() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError({ code: data.code, message: data.error || 'Could not parse notes.' });
+        setError({ code: data.code, message: data.error || 'Kon notities niet verwerken.' });
         return;
       }
       setSummary(data.summary || '');
       setProposals(data.proposals || []);
     } catch (err) {
-      setError({ message: err instanceof Error ? err.message : 'Network error.' });
+      setError({ message: err instanceof Error ? err.message : 'Netwerkfout.' });
     } finally {
       setLoading(false);
     }
@@ -82,7 +82,7 @@ export function RecapParserClient() {
           }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Append failed.');
+        if (!res.ok) throw new Error(data.error || 'Aanvullen mislukt.');
       } else {
         const res = await fetch(`/api/docs/${proposal.category}`, {
           method: 'POST',
@@ -95,15 +95,15 @@ export function RecapParserClient() {
           }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Create failed.');
+        if (!res.ok) throw new Error(data.error || 'Aanmaken mislukt.');
       }
       setProposals((prev) =>
         prev.map((p) => (p.id === proposal.id ? { ...p, applied: true } : p))
       );
       await refresh();
-      showToast(`Applied: ${proposal.title}`);
+      showToast(`Toegepast: ${proposal.title}`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to apply update.', 'error');
+      showToast(err instanceof Error ? err.message : 'Toepassen mislukt.', 'error');
     } finally {
       setApplyingId(null);
     }
@@ -123,33 +123,33 @@ export function RecapParserClient() {
     <div className="max-w-5xl mx-auto px-5 md:px-8 py-7 space-y-6">
       <div>
         <div className="text-xs font-bold uppercase tracking-widest text-amber-brand">
-          Safe Approval Workflow · AI Writers&apos; Room
+          Veilige Goedkeuring · AI Schrijfkamer
         </div>
         <h1 className="font-display text-3xl font-semibold text-ink flex items-center gap-2.5 mt-0.5">
           <ScrollText className="w-7 h-7 text-amber-brand" />
-          Session Recap Parser
+          Verslag-parser
         </h1>
         <p className="text-sm text-ink-muted mt-1 max-w-2xl">
-          Paste a messy post-session brain dump. The AI proposes a structured checklist of new
-          NPCs, items, lore appends, and session summaries — nothing is ever overwritten without
-          your click.
+          Plak je ruwe aantekeningen na een speelsessie. De AI stelt een overzichtelijke checklist
+          voor met nieuwe personages, buit, aanvullingen en sessieverslagen — niets wordt zonder
+          jouw klik overschreven.
         </p>
       </div>
 
       {!aiStatus?.textConfigured && (
         <div className="rounded-2xl border border-amber-brand/35 bg-amber-soft/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-sm text-amber-deep">
-            <strong>Local Mode (No AI Key Detected):</strong> Add{' '}
-            <code className="bg-white/75 px-1.5 py-0.5 rounded text-xs">OPENAI_API_KEY</code> or{' '}
-            <code className="bg-white/75 px-1.5 py-0.5 rounded text-xs">GEMINI_API_KEY</code> to{' '}
-            <code className="bg-white/75 px-1.5 py-0.5 rounded text-xs">.env.local</code> to enable
-            automated recap parsing.
+            <strong>Lokale modus (geen AI-sleutel gevonden):</strong> Voeg{' '}
+            <code className="bg-white/75 px-1.5 py-0.5 rounded text-xs">OPENAI_API_KEY</code> of{' '}
+            <code className="bg-white/75 px-1.5 py-0.5 rounded text-xs">GEMINI_API_KEY</code> toe
+            aan <code className="bg-white/75 px-1.5 py-0.5 rounded text-xs">.env.local</code> om
+            automatisch verslagen te verwerken.
           </div>
           <Link
             href="/settings"
             className="inline-flex items-center gap-1.5 rounded-xl bg-cream border border-amber-brand/30 px-3.5 py-2 text-xs font-semibold text-amber-deep hover:bg-white shrink-0"
           >
-            <Settings className="w-3.5 h-3.5" /> Configure Provider
+            <Settings className="w-3.5 h-3.5" /> Provider instellen
           </Link>
         </div>
       )}
@@ -158,14 +158,14 @@ export function RecapParserClient() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
-              Target Session (Optional)
+              Doelsessie (optioneel)
             </label>
             <select
               value={targetSessionSlug}
               onChange={(e) => setTargetSessionSlug(e.target.value)}
               className="w-full rounded-xl border border-sand bg-parchment/60 px-3 py-2 text-sm text-ink"
             >
-              <option value="">Create a new session summary file</option>
+              <option value="">Maak een nieuw sessieverslag aan</option>
               {(index?.byCategory.sessions ?? []).map((s) => (
                 <option key={s.slug} value={s.slug}>
                   #{String(s.frontmatter.session_number ?? '?')} — {s.displayTitle}
@@ -176,13 +176,13 @@ export function RecapParserClient() {
           {!targetSessionSlug && (
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1">
-                New Session Title (Optional)
+                Titel nieuwe sessie (optioneel)
               </label>
               <input
                 type="text"
                 value={sessionTitle}
                 onChange={(e) => setSessionTitle(e.target.value)}
-                placeholder="e.g., The Sunken Bell Tower"
+                placeholder="bijv. De Verzonken Klokkentoren"
                 className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
@@ -191,13 +191,13 @@ export function RecapParserClient() {
 
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted mb-1.5">
-            Post-Session Brain Dump
+            Ruwe aantekeningen na de sessie
           </label>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={8}
-            placeholder={`Example: "Kids befriended a grumpy badger baker named Barnaby who gave them a Glowing Acorn charm (1 use: sheds light and heals 1 HP). Leo rolled two 6s jumping over the puddle! Snaggle told us the Swamp Golem hates thunder. Next week they want to climb the bell tower..."`}
+            placeholder={`Voorbeeld: "De kinderen sloten vriendschap met Bart de Das (knorrige bakker) en kregen een Gloeiende Eikel (1 gebruik: licht + genees alle schade). Leo gooide twee zessen over de modderplas! Snaggle verklapte dat de Moerasgolem bang is voor onweer..."`}
             className="w-full rounded-xl border border-sand bg-white p-3.5 text-sm text-ink leading-relaxed placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-amber-brand/35"
           />
         </div>
@@ -209,7 +209,7 @@ export function RecapParserClient() {
             className="inline-flex items-center gap-2 rounded-xl bg-amber-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-deep disabled:opacity-55 shadow-xs"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            {loading ? 'Analyzing Notes...' : 'Parse Session Notes'}
+            {loading ? 'Aantekeningen analyseren...' : 'Verwerk sessienotities'}
           </button>
         </div>
       </form>
@@ -217,7 +217,7 @@ export function RecapParserClient() {
       {error && (
         <div className="rounded-2xl border border-crimson-brand/30 bg-crimson-soft/60 p-4 text-sm text-crimson-brand">
           <strong className="block mb-0.5">
-            {error.code === 'AI_NOT_CONFIGURED' ? 'AI Key Needed' : 'Could not parse notes'}
+            {error.code === 'AI_NOT_CONFIGURED' ? 'AI-sleutel nodig' : 'Kon notities niet verwerken'}
           </strong>
           {error.message}
         </div>
@@ -228,7 +228,7 @@ export function RecapParserClient() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl font-semibold text-ink">
-                Proposed File Updates ({proposals.length})
+                Voorgestelde updates ({proposals.length})
               </h2>
               {summary && <p className="text-sm text-ink-muted mt-0.5">{summary}</p>}
             </div>
@@ -238,7 +238,7 @@ export function RecapParserClient() {
                 onClick={applyAllRemaining}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-brand px-4 py-2 text-xs font-semibold text-white hover:opacity-90 shrink-0"
               >
-                <Check className="w-3.5 h-3.5" /> Apply All ({remaining})
+                <Check className="w-3.5 h-3.5" /> Alles toepassen ({remaining})
               </button>
             )}
           </div>
@@ -267,8 +267,8 @@ export function RecapParserClient() {
                           <FilePlus2 className="w-3 h-3" />
                         )}
                         {p.actionType === 'append_to_doc'
-                          ? `Append to ${p.category}/${p.slug}.md`
-                          : `Create ${p.category}/${p.slug}.md`}
+                          ? `Aanvullen: ${CATEGORY_LABELS[p.category]}/${p.slug}.md`
+                          : `Nieuw: ${CATEGORY_LABELS[p.category]}/${p.slug}.md`}
                       </span>
                       <h3 className="font-display text-lg font-semibold text-ink">{p.title}</h3>
                     </div>
@@ -277,7 +277,7 @@ export function RecapParserClient() {
 
                   {p.applied ? (
                     <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-soft px-3 py-1.5 text-xs font-bold text-emerald-brand shrink-0">
-                      <Check className="w-3.5 h-3.5" /> Applied
+                      <Check className="w-3.5 h-3.5" /> Toegepast
                     </span>
                   ) : (
                     <button
@@ -291,7 +291,7 @@ export function RecapParserClient() {
                       ) : (
                         <Check className="w-3.5 h-3.5" />
                       )}
-                      {p.actionType === 'append_to_doc' ? 'Append Update' : 'Create File'}
+                      {p.actionType === 'append_to_doc' ? 'Aanvulling toepassen' : 'Bestand aanmaken'}
                     </button>
                   )}
                 </div>

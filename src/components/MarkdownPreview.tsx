@@ -84,7 +84,7 @@ export function MarkdownPreview({ markdown, compact = false, className = '' }: M
               return (
                 <span
                   className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md border border-dashed border-amber-brand/50 bg-amber-soft/50 text-amber-deep text-[0.84em] font-medium"
-                  title={`Unresolved link: [[${rawTarget}]]`}
+                  title={`Nog niet bestaande link: [[${rawTarget}]]`}
                 >
                   <AlertCircle className="w-3 h-3 shrink-0" />
                   <span>{children}</span>

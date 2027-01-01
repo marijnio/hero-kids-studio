@@ -32,11 +32,11 @@ const clampedBool = (fallback: boolean) =>
   }, z.boolean());
 
 export const CampaignConfigSchema = z.object({
-  campaign_title: z.string().min(1).default('Hero Kids Campaign'),
+  campaign_title: z.string().min(1).default('Hero Kids Campagne'),
   art_style_prompt: z
     .string()
     .default(
-      'warm watercolor and ink storybook illustration, clean white background, whimsical fantasy, crisp linework'
+      'warm watercolor and ink storybook illustration, clean white background, whimsical fantasy, crisp delicate dark brown ink linework'
     ),
   active_heroes: stringArraySchema,
 });
@@ -44,14 +44,19 @@ export const CampaignConfigSchema = z.object({
 export type CampaignConfig = z.infer<typeof CampaignConfigSchema>;
 
 export const HeroCreatureFrontmatterSchema = z.object({
-  name: z.string().default('Unnamed'),
+  name: z.string().default('Naamloos'),
   type: z.enum(['hero', 'creature']).default('creature'),
   melee: nonNegativeInt(1),
   ranged: nonNegativeInt(0),
   magic: nonNegativeInt(0),
   armor: nonNegativeInt(1),
   health: nonNegativeInt(2),
+  normal_attack: z.string().default(''),
   special_move: z.string().default(''),
+  bonus_ability: z.string().default(''),
+  skills: stringArraySchema,
+  inventory: stringArraySchema,
+  special_traits: stringArraySchema,
   has_3d_mini: clampedBool(false),
   image: z.string().default(''),
   tags: stringArraySchema,
@@ -60,10 +65,11 @@ export const HeroCreatureFrontmatterSchema = z.object({
 export type HeroCreatureFrontmatter = z.infer<typeof HeroCreatureFrontmatterSchema>;
 
 export const ItemFrontmatterSchema = z.object({
-  name: z.string().default('Unnamed Item'),
+  name: z.string().default('Naamloos Voorwerp'),
   type: z.literal('item').default('item'),
+  item_kind: z.enum(['uitrusting', 'voorwerp', 'voordeel']).default('voorwerp'),
   effect: z.string().default(''),
-  uses: z.string().default('1 use'),
+  uses: z.string().default('1 gebruik'),
   image: z.string().default(''),
   tags: stringArraySchema,
 });
@@ -71,10 +77,10 @@ export const ItemFrontmatterSchema = z.object({
 export type ItemFrontmatter = z.infer<typeof ItemFrontmatterSchema>;
 
 export const NpcFrontmatterSchema = z.object({
-  name: z.string().default('Unnamed NPC'),
+  name: z.string().default('Naamloos Personage'),
   type: z.literal('npc').default('npc'),
-  role: z.string().default('Villager'),
-  attitude: z.string().default('Friendly'),
+  role: z.string().default('Dorpeling'),
+  attitude: z.string().default('Vriendelijk'),
   has_3d_mini: clampedBool(false),
   image: z.string().default(''),
   tags: stringArraySchema,
@@ -83,7 +89,7 @@ export const NpcFrontmatterSchema = z.object({
 export type NpcFrontmatter = z.infer<typeof NpcFrontmatterSchema>;
 
 export const SessionFrontmatterSchema = z.object({
-  title: z.string().default('Untitled Session'),
+  title: z.string().default('Naamloze Sessie'),
   session_number: nonNegativeInt(1),
   date: z.string().default(''),
   status: z.enum(['planned', 'played']).default('planned'),
@@ -94,7 +100,7 @@ export const SessionFrontmatterSchema = z.object({
 export type SessionFrontmatter = z.infer<typeof SessionFrontmatterSchema>;
 
 export const RuleFrontmatterSchema = z.object({
-  title: z.string().default('Untitled Rule'),
+  title: z.string().default('Naamloze Regel'),
   category: z.enum(['core', 'house-rule']).default('house-rule'),
   tags: stringArraySchema,
 });
@@ -106,7 +112,7 @@ export const MapPinSchema = z.object({
   number: nonNegativeInt(1),
   xPercent: z.number().min(0).max(100),
   yPercent: z.number().min(0).max(100),
-  label: z.string().default('New Pin'),
+  label: z.string().default('Nieuwe Pin'),
   notes: z.string().default(''),
   linkedEntitySlug: z.string().default(''),
 });
@@ -115,7 +121,7 @@ export type MapPin = z.infer<typeof MapPinSchema>;
 
 export const MapDocumentSchema = z.object({
   slug: z.string().min(1),
-  title: z.string().min(1).default('Untitled Map'),
+  title: z.string().min(1).default('Naamloze Plattegrond'),
   image: z.string().default(''),
   pins: z.array(MapPinSchema).default([]),
 });
@@ -165,6 +171,60 @@ export interface AiStatus {
   imageModel: string | null;
 }
 
+/**
+ * Officiële Hero Kids 4-dobbelstenen-methode:
+ * Handwapen en Verdediging kosten 1 punt per dobbelsteen.
+ * De EERSTE dobbelsteen in Afstand of Magie kost 2 punten; daarna 1 punt per steen.
+ */
+export function calculateHeroDiceBudget(stats: {
+  melee?: number;
+  ranged?: number;
+  magic?: number;
+  armor?: number;
+}): {
+  spent: number;
+  budget: number;
+  status: 'balanced' | 'under' | 'over';
+  breakdown: string;
+} {
+  const melee = Math.max(0, Math.round(Number(stats.melee) || 0));
+  const ranged = Math.max(0, Math.round(Number(stats.ranged) || 0));
+  const magic = Math.max(0, Math.round(Number(stats.magic) || 0));
+  const armor = Math.max(0, Math.round(Number(stats.armor) || 0));
+
+  const rangedCost = ranged > 0 ? ranged + 1 : 0;
+  const magicCost = magic > 0 ? magic + 1 : 0;
+  const spent = melee + armor + rangedCost + magicCost;
+  const budget = 4;
+
+  const parts: string[] = [];
+  if (melee > 0) parts.push(`Hand ${melee}`);
+  if (ranged > 0) parts.push(`Afstand ${ranged} (${rangedCost} pt)`);
+  if (magic > 0) parts.push(`Magie ${magic} (${magicCost} pt)`);
+  if (armor > 0) parts.push(`Verdediging ${armor}`);
+
+  return {
+    spent,
+    budget,
+    status: spent === budget ? 'balanced' : spent < budget ? 'under' : 'over',
+    breakdown: parts.length > 0 ? parts.join(' + ') : 'Geen stenen toegewezen',
+  };
+}
+
+/**
+ * Geeft de officiële Nederlandse labels voor de Levenskracht-vakken (links naar rechts: KO → ... → Geschaafd).
+ * Spelers strepen rechts naar links af richting KO.
+ */
+export function getHealthBoxLabels(health: number): string[] {
+  const n = Math.min(Math.max(Math.round(Number(health) || 1), 1), 10);
+  const base = ['KO', 'Gewond', 'Gekneusd', 'Geschaafd'];
+  const labels: string[] = [];
+  for (let i = 0; i < n; i++) {
+    labels.push(base[i] ?? 'Geschaafd');
+  }
+  return labels;
+}
+
 export function normalizeFrontmatter(
   category: DocCategory,
   raw: Record<string, unknown>,
@@ -173,12 +233,14 @@ export function normalizeFrontmatter(
   switch (category) {
     case 'heroes':
       return HeroCreatureFrontmatterSchema.parse({
+        health: 3,
         ...raw,
         name: raw.name ?? raw.title ?? fallbackTitle,
         type: 'hero',
       });
     case 'creatures':
       return HeroCreatureFrontmatterSchema.parse({
+        health: 2,
         ...raw,
         name: raw.name ?? raw.title ?? fallbackTitle,
         type: 'creature',
@@ -239,14 +301,19 @@ export function createDefaultFrontmatter(
           name: title,
           type: 'hero',
           melee: 2,
-          ranged: 1,
-          magic: 1,
+          ranged: 0,
+          magic: 0,
           armor: 2,
-          health: 4,
+          health: 3,
+          normal_attack: '',
           special_move: '',
+          bonus_ability: '',
+          skills: [],
+          inventory: ['Toverdrank', 'Toverdrank'],
+          special_traits: [],
           has_3d_mini: false,
           image: '',
-          tags: ['hero'],
+          tags: ['held'],
           ...extra,
         },
         title
@@ -257,12 +324,17 @@ export function createDefaultFrontmatter(
         {
           name: title,
           type: 'creature',
-          melee: 2,
+          melee: 1,
           ranged: 0,
           magic: 0,
           armor: 1,
           health: 2,
+          normal_attack: '',
           special_move: '',
+          bonus_ability: '',
+          skills: [],
+          inventory: [],
+          special_traits: [],
           has_3d_mini: false,
           image: '',
           tags: ['monster'],
@@ -276,10 +348,11 @@ export function createDefaultFrontmatter(
         {
           name: title,
           type: 'item',
+          item_kind: 'voorwerp',
           effect: '',
-          uses: '1 use',
+          uses: '1 gebruik',
           image: '',
-          tags: ['treasure'],
+          tags: ['schat'],
           ...extra,
         },
         title
@@ -290,11 +363,11 @@ export function createDefaultFrontmatter(
         {
           name: title,
           type: 'npc',
-          role: 'Ally',
-          attitude: 'Friendly',
+          role: 'Bondgenoot',
+          attitude: 'Vriendelijk',
           has_3d_mini: false,
           image: '',
-          tags: ['npc'],
+          tags: ['personage'],
           ...extra,
         },
         title
@@ -308,7 +381,7 @@ export function createDefaultFrontmatter(
           date: new Date().toISOString().slice(0, 10),
           status: 'planned',
           featured_entities: [],
-          tags: ['adventure'],
+          tags: ['avontuur'],
           ...extra,
         },
         title
@@ -319,7 +392,7 @@ export function createDefaultFrontmatter(
         {
           title,
           category: 'house-rule',
-          tags: ['house-rule'],
+          tags: ['huisregel'],
           ...extra,
         },
         title

@@ -23,9 +23,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Hero Kids Campaign Studio',
+  title: 'Hero Kids Campagnestudio',
   description:
-    'Local-first Markdown & AI Dungeon Master Studio for Hero Kids — cohesive art, custom house rules, interactive maps, and print-on-command tabletop prep.',
+    'Lokale Markdown & AI Spelleider-studio voor Hero Kids — officiële Nederlandse spelregels, eigen tekenstijl, interactieve plattegronden en printklare kaarten & miniaturen.',
 };
 
 export default function RootLayout({
@@ -35,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="nl"
       className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans antialiased bg-parchment text-ink min-h-screen">
