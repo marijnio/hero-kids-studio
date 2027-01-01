@@ -1,16 +1,23 @@
 import { NextResponse } from 'next/server';
 import { getCampaignIndex } from '@/lib/campaign/store';
+import { listWorlds, resolveRequestWorldId } from '@/lib/campaign/worlds';
 import { getAiStatus } from '@/lib/ai';
 import { isAuthEnabled } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const index = await getCampaignIndex();
+    const worldId = await resolveRequestWorldId(request);
+    const [index, worlds] = await Promise.all([
+      getCampaignIndex(worldId),
+      listWorlds(),
+    ]);
     return NextResponse.json({
       index,
+      worlds,
+      activeWorldId: worldId,
       aiStatus: getAiStatus(),
       authEnabled: isAuthEnabled(),
     });

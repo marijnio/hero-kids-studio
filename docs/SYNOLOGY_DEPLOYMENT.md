@@ -33,7 +33,8 @@ ghcr.io/marijnio/hero-kids-studio:latest
    ```text
    /volume1/docker/hero-kids-studio/campaign
    ```
-   If you leave `campaign/` empty (or do not create it yet), Hero Kids Studio automatically seeds the starter campaign on first launch—even if Synology adds `@eaDir` or `.DS_Store` metadata files.
+   - **Upgrading from a single-campaign `./campaign/`:** Hero Kids Studio automatically and losslessly migrates your existing flat files (`config.yaml`, `entities/`, `maps/`, `rules/`, `sessions/`, `assets/`) into `./campaign/worlds/<slug>/`, sets it as your default world, and adds the turnkey *Kelder Vol Ratten* tutorial world and *Zandbak (Sandbox)* alongside it. No changes to your Compose volume mount are required!
+   - **Fresh empty folder:** Hero Kids Studio automatically seeds the turnkey *Kelder Vol Ratten* tutorial world and *Zandbak (Sandbox)* on first launch—even if Synology adds `@eaDir` or `.DS_Store` metadata files.
 
 ---
 

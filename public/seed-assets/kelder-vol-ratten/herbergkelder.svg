@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700">
+  <defs>
+    <linearGradient id="woodFloor" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c9a57a"/>
+      <stop offset="50%" stop-color="#bd9669"/>
+      <stop offset="100%" stop-color="#b1885c"/>
+    </linearGradient>
+    <linearGradient id="sideFloor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b89268"/>
+      <stop offset="100%" stop-color="#a8825a"/>
+    </linearGradient>
+    <linearGradient id="stoneWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69625a"/>
+      <stop offset="100%" stop-color="#534d46"/>
+    </linearGradient>
+    <radialGradient id="barrelTop" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#a67242"/>
+      <stop offset="70%" stop-color="#84542d"/>
+      <stop offset="100%" stop-color="#673e1f"/>
+    </radialGradient>
+    <radialGradient id="sackTop" cx="45%" cy="40%" r="58%">
+      <stop offset="0%" stop-color="#e7d4ad"/>
+      <stop offset="75%" stop-color="#cfb584"/>
+      <stop offset="100%" stop-color="#b19664"/>
+    </radialGradient>
+    <radialGradient id="holeGrad" cx="48%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#140f0c"/>
+      <stop offset="68%" stop-color="#2c2017"/>
+      <stop offset="100%" stop-color="#553c28"/>
+    </radialGradient>
+    <pattern id="planks" width="100" height="44" patternUnits="userSpaceOnUse">
+      <rect width="100" height="44" fill="none"/>
+      <line x1="0" y1="0" x2="100" y2="0" stroke="#7d5936" stroke-width="1.5" opacity="0.45"/>
+      <line x1="0" y1="22" x2="100" y2="22" stroke="#7d5936" stroke-width="1.5" opacity="0.45"/>
+      <line x1="34" y1="0" x2="34" y2="22" stroke="#7d5936" stroke-width="1.2" opacity="0.4"/>
+      <line x1="82" y1="22" x2="82" y2="44" stroke="#7d5936" stroke-width="1.2" opacity="0.4"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer stone masonry perimeter (full-bleed 10x7 orthographic top-down) -->
+  <rect width="1000" height="700" fill="url(#stoneWall)"/>
+  <!-- Main wooden cellar floor -->
+  <rect x="46" y="46" width="664" height="608" fill="url(#woodFloor)"/>
+  <rect x="46" y="46" width="664" height="608" fill="url(#planks)"/>
+  <!-- Eastern storage room floor -->
+  <rect x="742" y="46" width="212" height="608" fill="url(#sideFloor)"/>
+  <rect x="742" y="46" width="212" height="608" fill="url(#planks)"/>
+
+  <!-- Subtle dark mortar seams in stone perimeter walls -->
+  <g stroke="#3d3731" stroke-width="2" opacity="0.55">
+    <path d="M 140,0 V 46 M 280,0 V 46 M 420,0 V 46 M 560,0 V 46 M 700,0 V 46 M 850,0 V 46"/>
+    <path d="M 120,654 V 700 M 260,654 V 700 M 400,654 V 700 M 540,654 V 700 M 680,654 V 700 M 830,654 V 700"/>
+    <path d="M 0,160 H 46 M 0,320 H 46 M 0,480 H 46 M 954,180 H 1000 M 954,360 H 1000 M 954,530 H 1000"/>
+  </g>
+
+  <!-- Dividing stone wall with doorway to eastern storage room -->
+  <rect x="710" y="46" width="32" height="224" fill="url(#stoneWall)" stroke="#2e2721" stroke-width="3"/>
+  <rect x="710" y="400" width="32" height="254" fill="url(#stoneWall)" stroke="#2e2721" stroke-width="3"/>
+  <!-- Doorway floor threshold -->
+  <rect x="708" y="270" width="36" height="130" fill="#a88055" stroke="#5a3f26" stroke-width="2"/>
+  <line x1="726" y1="270" x2="726" y2="400" stroke="#5a3f26" stroke-width="1.5" stroke-dasharray="6 5"/>
+
+  <!-- Soft ambient floor shadow along walls -->
+  <rect x="46" y="46" width="664" height="22" fill="#3d2b1f" opacity="0.16"/>
+  <rect x="46" y="46" width="20" height="608" fill="#3d2b1f" opacity="0.16"/>
+  <rect x="742" y="46" width="212" height="22" fill="#3d2b1f" opacity="0.16"/>
+  <rect x="742" y="46" width="18" height="608" fill="#3d2b1f" opacity="0.16"/>
+
+  <!-- Stone entry stairs top-left (aligned to pin B2 ≈ x=150, y=147) -->
+  <g stroke="#3d3228" stroke-width="2.5">
+    <rect x="72" y="54" width="156" height="176" fill="#9c9489"/>
+    <rect x="72" y="54" width="156" height="35" fill="#7d766d"/>
+    <rect x="72" y="89" width="156" height="35" fill="#8b847a"/>
+    <rect x="72" y="124" width="156" height="35" fill="#9a9287"/>
+    <rect x="72" y="159" width="156" height="35" fill="#a9a095"/>
+    <rect x="72" y="194" width="156" height="36" fill="#b8afa4"/>
+    <!-- Timber side rails -->
+    <rect x="64" y="46" width="12" height="186" fill="#6b4b2d"/>
+    <rect x="224" y="46" width="12" height="186" fill="#6b4b2d"/>
+  </g>
+
+  <!-- Broken floorboards & dark earthy rat tunnel hole bottom-left (aligned to pin B6 ≈ x=150, y=553) -->
+  <g transform="translate(150, 553)">
+    <polygon points="-78,-64 -18,-78 56,-62 84,-10 72,56 12,78 -56,64 -84,12" fill="#6e4b2b" stroke="#2f2014" stroke-width="3"/>
+    <ellipse cx="0" cy="0" rx="58" ry="50" fill="url(#holeGrad)" stroke="#3b291b" stroke-width="3"/>
+    <!-- Splintered plank ends around hole -->
+    <g fill="#a67c52" stroke="#3d2b1f" stroke-width="2">
+      <polygon points="-86,-42 -42,-36 -48,-24 -86,-22"/>
+      <polygon points="-84,12 -46,16 -52,30 -84,34"/>
+      <polygon points="48,-40 88,-32 86,-16 42,-22"/>
+      <polygon points="44,18 84,10 86,28 50,36"/>
+    </g>
+    <!-- Loose dirt clods -->
+    <circle cx="62" cy="-56" r="6" fill="#4f3723"/>
+    <circle cx="-64" cy="54" r="7" fill="#4f3723"/>
+    <circle cx="38" cy="64" r="5" fill="#5e432b"/>
+  </g>
+
+  <!-- Barrel & Grain Sack Cluster 1 (upper center, blocking line of sight) -->
+  <g transform="translate(390, 210)" stroke="#3d2b1f" stroke-width="2.6">
+    <!-- Soft ground shadow -->
+    <ellipse cx="4" cy="8" rx="108" ry="62" fill="#3d2b1f" opacity="0.22" stroke="none"/>
+    <!-- Wooden barrels (top-down circles with stave lines) -->
+    <circle cx="-54" cy="-12" r="38" fill="url(#barrelTop)"/>
+    <circle cx="-54" cy="-12" r="31" fill="none" stroke="#4f341d" stroke-width="1.6"/>
+    <path d="M -86,-12 H -22 M -54,-44 V 20" stroke="#5a381d" stroke-width="1.3" opacity="0.5"/>
+    <circle cx="18" cy="-20" r="38" fill="url(#barrelTop)"/>
+    <circle cx="18" cy="-20" r="31" fill="none" stroke="#4f341d" stroke-width="1.6"/>
+    <path d="M -14,-20 H 50 M 18,-52 V 12" stroke="#5a381d" stroke-width="1.3" opacity="0.5"/>
+    <!-- Wooden crate -->
+    <rect x="-12" y="18" width="76" height="58" rx="4" fill="#9c7244"/>
+    <line x1="-12" y1="37" x2="64" y2="37" stroke="#5a3c20" stroke-width="1.6"/>
+    <line x1="-12" y1="57" x2="64" y2="57" stroke="#5a3c20" stroke-width="1.6"/>
+    <line x1="-8" y1="22" x2="60" y2="72" stroke="#6c4928" stroke-width="2"/>
+    <!-- Burlap grain sack -->
+    <ellipse cx="-64" cy="40" rx="30" ry="22" fill="url(#sackTop)"/>
+    <circle cx="-64" cy="40" r="5" fill="#9d8150" stroke-width="1.4"/>
+  </g>
+
+  <!-- Barrel & Grain Sack Cluster 2 (lower center-right, around pin F4 ≈ x=550, y=343) -->
+  <g transform="translate(515, 455)" stroke="#3d2b1f" stroke-width="2.6">
+    <ellipse cx="4" cy="8" rx="112" ry="64" fill="#3d2b1f" opacity="0.22" stroke="none"/>
+    <rect x="-86" y="-44" width="78" height="72" rx="4" fill="#966c40"/>
+    <line x1="-86" y1="-20" x2="-8" y2="-20" stroke="#583a1e" stroke-width="1.6"/>
+    <line x1="-86" y1="4" x2="-8" y2="4" stroke="#583a1e" stroke-width="1.6"/>
+    <line x1="-82" y1="-40" x2="-12" y2="24" stroke="#6b4827" stroke-width="2"/>
+    <circle cx="28" cy="-16" r="39" fill="url(#barrelTop)"/>
+    <circle cx="28" cy="-16" r="32" fill="none" stroke="#4f341d" stroke-width="1.6"/>
+    <path d="M -4,-16 H 60 M 28,-48 V 16" stroke="#5a381d" stroke-width="1.3" opacity="0.5"/>
+    <circle cx="62" cy="34" r="34" fill="url(#barrelTop)"/>
+    <circle cx="62" cy="34" r="27" fill="none" stroke="#4f341d" stroke-width="1.6"/>
+    <!-- Two plump grain sacks -->
+    <ellipse cx="-16" cy="42" rx="34" ry="22" transform="rotate(-12 -16 42)" fill="url(#sackTop)"/>
+    <circle cx="-16" cy="42" r="5" fill="#9d8150" stroke-width="1.4"/>
+  </g>
+
+  <!-- Eastern storage room shelves, barrels, and crates -->
+  <g stroke="#3d2b1f" stroke-width="2.4">
+    <!-- Long wall shelf north -->
+    <rect x="760" y="64" width="176" height="58" rx="3" fill="#8b623b"/>
+    <rect x="774" y="76" width="38" height="34" rx="2" fill="#d9c092"/>
+    <circle cx="842" cy="93" r="17" fill="url(#barrelTop)"/>
+    <circle cx="894" cy="93" r="17" fill="url(#barrelTop)"/>
+    <!-- South crates & grain sacks -->
+    <rect x="844" y="492" width="90" height="84" rx="4" fill="#996f43"/>
+    <line x1="848" y1="496" x2="930" y2="572" stroke="#604022" stroke-width="2"/>
+    <circle cx="792" cy="596" r="34" fill="url(#barrelTop)"/>
+    <circle cx="792" cy="596" r="27" fill="none" stroke="#4f341d" stroke-width="1.5"/>
+    <ellipse cx="892" cy="608" rx="36" ry="24" fill="url(#sackTop)"/>
+    <circle cx="892" cy="608" r="5" fill="#9d8150" stroke-width="1.3"/>
+  </g>
+
+  <!-- Small scattered cheese/grain crumbs near center encounter zone -->
+  <g fill="#f0d998" stroke="#997f45" stroke-width="0.9" opacity="0.85">
+    <circle cx="540" cy="340" r="4"/>
+    <circle cx="556" cy="352" r="3"/>
+    <circle cx="526" cy="356" r="3.5"/>
+    <circle cx="572" cy="332" r="2.8"/>
+    <circle cx="320" cy="355" r="3.2"/>
+    <circle cx="332" cy="364" r="2.4"/>
+  </g>
+
+  <!-- Warm wood perimeter inner frame -->
+  <rect x="46" y="46" width="664" height="608" fill="none" stroke="#2e2721" stroke-width="4"/>
+  <rect x="742" y="46" width="212" height="608" fill="none" stroke="#2e2721" stroke-width="4"/>
+</svg>

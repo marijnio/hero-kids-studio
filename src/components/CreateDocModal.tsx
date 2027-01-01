@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { X, Plus } from 'lucide-react';
 import { CATEGORY_SINGULAR, DOC_CATEGORIES, type DocCategory } from '@/lib/campaign/paths';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from './CampaignProvider';
 
 function CreateDocDialog({
@@ -30,7 +31,7 @@ function CreateDocDialog({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/docs/${category}`, {
+      const res = await worldFetch(`/api/docs/${category}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.trim() }),

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createWorld } from '../worlds';
 import {
   PathSecurityError,
   getAssetFilePath,
@@ -139,9 +140,13 @@ describe('Official Dutch Hero Kids rules & catalog', () => {
 });
 
 describe('Dutch first-launch auto-seeding & filesystem store', () => {
-  it('auto-seeds Dutch ./campaign/ with official 3-HP 4-dice heroes and new frontmatter fields', async () => {
+  it('auto-seeds Fluistermoeras template with official 3-HP 4-dice heroes and new frontmatter fields', async () => {
     expect(existsSync(tempDir)).toBe(false);
-    const index = await getCampaignIndex();
+    const created = await createWorld({
+      mode: 'fluistermoeras',
+      title: 'De Kronieken van het Fluistermoeras',
+    });
+    const index = await getCampaignIndex(created.id);
 
     expect(index.config.campaign_title).toBe('De Kronieken van het Fluistermoeras');
     const leo = index.byCategory.heroes.find((h) => h.slug === 'leo-the-knight')!;
@@ -161,22 +166,25 @@ describe('Dutch first-launch auto-seeding & filesystem store', () => {
     const boomerang = index.byCategory.items.find((i) => i.slug === 'frost-boomerang')!;
     expect(boomerang.frontmatter.item_kind).toBe('uitrusting');
     expect(index.maps[0].title).toContain('Verzonken Ruïnes');
-    expect(existsSync(path.join(tempDir, 'assets', 'swamp-golem.png'))).toBe(true);
+    expect(existsSync(path.join(tempDir, 'worlds', created.id, 'assets', 'swamp-golem.png'))).toBe(true);
   });
 
-  it('auto-seeds when CAMPAIGN_DIR already exists empty or with NAS metadata only, without overwriting existing config', async () => {
+  it('auto-seeds Tutorial + Sandbox when CAMPAIGN_DIR already exists empty or with NAS metadata only, without overwriting existing config', async () => {
     await fs.mkdir(path.join(tempDir, '@eaDir'), { recursive: true });
     await fs.writeFile(path.join(tempDir, '.DS_Store'), '');
 
     const seeded = await getCampaignIndex();
-    expect(seeded.config.campaign_title).toBe('De Kronieken van het Fluistermoeras');
-    expect(existsSync(path.join(tempDir, 'config.yaml'))).toBe(true);
+    expect(seeded.worldId).toBe('tutorial-kelder-vol-ratten');
+    expect(seeded.config.campaign_title).toBe('Kelder Vol Ratten (Tutorial)');
+    expect(existsSync(path.join(tempDir, 'studio.yaml'))).toBe(true);
+    expect(existsSync(path.join(tempDir, 'worlds', 'sandbox', 'config.yaml'))).toBe(true);
 
     // Ensure subsequent calls never overwrite an existing config.yaml
     await writeConfig({
+      ...seeded.config,
       campaign_title: 'Mijn Eigen NAS Campagne',
       art_style_prompt: 'eigen stijl',
-      active_heroes: ['leo-the-knight'],
+      active_heroes: ['bram-de-krijger'],
     });
     const reloaded = await getCampaignIndex();
     expect(reloaded.config.campaign_title).toBe('Mijn Eigen NAS Campagne');
@@ -186,38 +194,41 @@ describe('Dutch first-launch auto-seeding & filesystem store', () => {
     await getCampaignIndex();
     await saveDoc(
       'creatures',
-      'swamp-golem',
+      'grote-rat',
       {
-        name: 'Moerasgolem',
+        name: 'Grote Rat',
         type: 'creature',
-        melee: 4,
-        ranged: 1,
+        melee: 2,
+        ranged: 0,
         magic: 0,
-        armor: 2,
-        health: 4,
-        normal_attack: 'Modderklap',
-        special_move: 'Mega Moddergolf',
-        bonus_ability: 'Zwaar Steen',
+        armor: 1,
+        health: 1,
+        normal_attack: 'Beet',
+        special_move: 'Groepsaanval',
+        bonus_ability: 'Lafaard',
         skills: [],
         inventory: [],
         special_traits: [],
         has_3d_mini: true,
-        image: '/api/assets/swamp-golem.png',
-        tags: ['baas', 'modder'],
+        image: '/api/worlds/tutorial-kelder-vol-ratten/assets/grote-rat.png',
+        tags: ['rat'],
       },
-      '# Moerasgolem\n\nBijgewerkt via test.\n'
+      '# Grote Rat\n\nBijgewerkt via test.\n'
     );
 
-    const filePath = getDocFilePath('creatures', 'swamp-golem');
+    const filePath = path.join(tempDir, 'worlds', 'tutorial-kelder-vol-ratten', 'entities', 'creatures', 'grote-rat.md');
     const raw = await fs.readFile(filePath, 'utf-8');
+    // Verify disk keeps portable /api/assets/ URL
+    expect(raw).toContain('image: /api/assets/grote-rat.png');
     await fs.writeFile(filePath, raw.replace('Bijgewerkt via test.', 'Extern bewerkt in Obsidian!'), 'utf-8');
 
-    const reloaded = await readDoc('creatures', 'swamp-golem');
+    const reloaded = await readDoc('creatures', 'grote-rat');
     expect(reloaded?.content).toContain('Extern bewerkt in Obsidian!');
+    expect(reloaded?.frontmatter.image).toBe('/api/worlds/tutorial-kelder-vol-ratten/assets/grote-rat.png');
   });
 
   it('creates, appends, and updates config cleanly', async () => {
-    await getCampaignIndex();
+    const initial = await getCampaignIndex();
     const created = await createDoc(
       'npcs',
       'Bart de Das',
@@ -226,13 +237,14 @@ describe('Dutch first-launch auto-seeding & filesystem store', () => {
     );
     expect(created.slug).toBe('bart-de-das');
 
-    const appended = await appendToDoc('npcs', created.slug, '## Geheim\nDol op [[glowing-berry-potion]].');
-    expect(appended?.content).toContain('Dol op [[glowing-berry-potion]].');
+    const appended = await appendToDoc('npcs', created.slug, '## Geheim\nDol op [[herberg-toverdrank]].');
+    expect(appended?.content).toContain('Dol op [[herberg-toverdrank]].');
 
     await writeConfig({
+      ...initial.config,
       campaign_title: 'Nieuwe Titel',
       art_style_prompt: 'inktschets',
-      active_heroes: ['leo-the-knight'],
+      active_heroes: ['bram-de-krijger'],
     });
     const index = await getCampaignIndex();
     expect(index.config.campaign_title).toBe('Nieuwe Titel');
@@ -254,13 +266,13 @@ describe('Wiki-links & bidirectional backlinks', () => {
 
   it('resolves slugs, filenames, Dutch titles, maps, and computes backlinks', async () => {
     const index = await getCampaignIndex();
-    expect(resolveWikiLink('Moerasgolem', index.docs, index.maps)?.href).toBe('/editor/creatures/swamp-golem');
-    expect(resolveWikiLink('sunken-ruins', index.docs, index.maps)?.href).toBe('/maps/sunken-ruins');
+    expect(resolveWikiLink('Koning Rat', index.docs, index.maps)?.href).toBe('/editor/creatures/koning-rat');
+    expect(resolveWikiLink('herbergkelder', index.docs, index.maps)?.href).toBe('/maps/herbergkelder');
 
-    const golem = index.byCategory.creatures.find((c) => c.slug === 'swamp-golem')!;
-    expect(golem.backlinks.some((b) => b.sourceCategory === 'sessions' && b.reason === 'wikilink')).toBe(true);
-    expect(golem.backlinks.some((b) => b.sourceCategory === 'sessions' && b.reason === 'featured_entity')).toBe(true);
-    expect(golem.backlinks.some((b) => b.sourceCategory === 'maps' && b.reason === 'map_pin')).toBe(true);
+    const king = index.byCategory.creatures.find((c) => c.slug === 'koning-rat')!;
+    expect(king.backlinks.some((b) => b.sourceCategory === 'sessions' && b.reason === 'wikilink')).toBe(true);
+    expect(king.backlinks.some((b) => b.sourceCategory === 'sessions' && b.reason === 'featured_entity')).toBe(true);
+    expect(king.backlinks.some((b) => b.sourceCategory === 'maps' && b.reason === 'map_pin')).toBe(true);
   });
 });
 
@@ -337,42 +349,49 @@ describe('AI context & graceful degradation without API keys', () => {
   });
 
   it('loads legacy maps as overview and persists full battlemap metadata', async () => {
-    await getCampaignIndex();
-    const legacy = await readMap('sunken-ruins');
+    const fm = await createWorld({ mode: 'fluistermoeras', title: 'Fluistermoeras' });
+    const legacy = await readMap('sunken-ruins', fm.id);
     expect(legacy?.kind).toBe('overview');
     expect(legacy?.artMode).toBe('color');
     expect(legacy?.grid.enabled).toBe(false);
 
-    const created = await createMap({
-      title: 'Kelder vol Ratten',
-      kind: 'battlemap',
-      artMode: 'bw',
-      environment: 'tavern-cellar',
-      description: 'Wijnvaten en trap',
-      parentMapSlug: 'sunken-ruins',
-      grid: { columns: 10, rows: 7, cellSizeMm: 25, showCoordinates: true },
-    });
+    const created = await createMap(
+      {
+        title: 'Kelder vol Ratten',
+        kind: 'battlemap',
+        artMode: 'bw',
+        environment: 'tavern-cellar',
+        description: 'Wijnvaten en trap',
+        parentMapSlug: 'sunken-ruins',
+        grid: { columns: 10, rows: 7, cellSizeMm: 25, showCoordinates: true },
+      },
+      fm.id
+    );
     expect(created.grid.enabled).toBe(true);
     expect(created.artMode).toBe('bw');
 
-    await saveMap(created.slug, {
-      ...created,
-      pins: [
-        {
-          id: 'pin-1',
-          number: 1,
-          xPercent: 25,
-          yPercent: 50,
-          label: 'Rattenhol',
-          notes: '3 reuzenratten',
-          linkedEntitySlug: '',
-          linkedMapSlug: 'sunken-ruins',
-          gridCell: 'C4',
-        },
-      ],
-    });
+    await saveMap(
+      created.slug,
+      {
+        ...created,
+        pins: [
+          {
+            id: 'pin-1',
+            number: 1,
+            xPercent: 25,
+            yPercent: 50,
+            label: 'Rattenhol',
+            notes: '3 reuzenratten',
+            linkedEntitySlug: '',
+            linkedMapSlug: 'sunken-ruins',
+            gridCell: 'C4',
+          },
+        ],
+      },
+      fm.id
+    );
 
-    const reloaded = await readMap(created.slug);
+    const reloaded = await readMap(created.slug, fm.id);
     expect(reloaded?.kind).toBe('battlemap');
     expect(reloaded?.artMode).toBe('bw');
     expect(reloaded?.environment).toBe('tavern-cellar');

@@ -12,6 +12,7 @@ import {
   FilePenLine,
 } from 'lucide-react';
 import { CATEGORY_LABELS, type DocCategory } from '@/lib/campaign/paths';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from './CampaignProvider';
 import { MarkdownPreview } from './MarkdownPreview';
 
@@ -46,7 +47,7 @@ export function RecapParserClient() {
     setProposals([]);
     setSummary('');
     try {
-      const res = await fetch('/api/ai/recap', {
+      const res = await worldFetch('/api/ai/recap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -73,7 +74,7 @@ export function RecapParserClient() {
     setApplyingId(proposal.id);
     try {
       if (proposal.actionType === 'append_to_doc') {
-        const res = await fetch(`/api/docs/${proposal.category}/${proposal.slug}`, {
+        const res = await worldFetch(`/api/docs/${proposal.category}/${proposal.slug}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -84,7 +85,7 @@ export function RecapParserClient() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Aanvullen mislukt.');
       } else {
-        const res = await fetch(`/api/docs/${proposal.category}`, {
+        const res = await worldFetch(`/api/docs/${proposal.category}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

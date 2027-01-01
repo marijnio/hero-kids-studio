@@ -7,7 +7,7 @@ import { useCampaign } from '@/components/CampaignProvider';
 import { TemplateLibraryModal } from '@/components/TemplateLibraryModal';
 
 export default function SessionsPage() {
-  const { index, loading, openCreateModal } = useCampaign();
+  const { index, activeWorldId, loading, openCreateModal } = useCampaign();
   const [filter, setFilter] = useState<'all' | 'planned' | 'played'>('all');
   const [libraryOpen, setLibraryOpen] = useState(false);
 
@@ -20,7 +20,7 @@ export default function SessionsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-amber-brand">
-            Avonturenlogboek · ./campaign/sessions/
+            Avonturenlogboek · ./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}sessions/
           </div>
           <h1 className="font-display text-3xl font-semibold text-ink">Sessies</h1>
           <p className="text-sm text-ink-muted mt-1">

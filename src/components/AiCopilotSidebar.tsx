@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORY_SINGULAR, type DocCategory } from '@/lib/campaign/paths';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from './CampaignProvider';
 import { MarkdownPreview } from './MarkdownPreview';
 
@@ -66,7 +67,7 @@ export function AiCopilotSidebar({
     setLoadingAction(action);
     setError(null);
     try {
-      const res = await fetch('/api/ai/assist', {
+      const res = await worldFetch('/api/ai/assist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -104,7 +105,7 @@ export function AiCopilotSidebar({
     setCreating(true);
     try {
       const entityName = String(proposal.frontmatter?.name || proposal.suggestedSlug || 'Nieuwe Creatie');
-      const res = await fetch(`/api/docs/${proposal.targetCategory}`, {
+      const res = await worldFetch(`/api/docs/${proposal.targetCategory}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -4,9 +4,10 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { AiNotConfiguredError, AiProviderError, generateImage } from '@/lib/ai';
 import { composeArtPrompt } from '@/lib/ai-context';
-import { getAssetFilePath, isValidCategory, slugify } from '@/lib/campaign/paths';
+import { getWorldAssetFilePath, isValidCategory, slugify } from '@/lib/campaign/paths';
 import { readConfig, readDoc, readMap, saveDoc, saveMap } from '@/lib/campaign/store';
 import { MapArtModeSchema, MapKindSchema } from '@/lib/campaign/types';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 import { chooseImageAspectRatio } from '@/lib/maps/grid';
 
 export const dynamic = 'force-dynamic';
@@ -38,13 +39,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const config = await readConfig();
+    const worldId = await resolveRequestWorldId(request);
+    const config = await readConfig(worldId);
     const { targetType, slug, category, customPromptOverride } = parsed.data;
     const isMap = targetType === 'map';
 
     let entityName = parsed.data.name || slug;
     let description = parsed.data.description || '';
-    const existingMap = isMap ? await readMap(slug) : null;
+    const existingMap = isMap ? await readMap(slug, worldId) : null;
 
     const effectiveMapKind = parsed.data.mapKind ?? existingMap?.kind ?? 'overview';
     const effectiveArtMode = parsed.data.artMode ?? existingMap?.artMode ?? 'color';
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
         description = parsed.data.description ?? existingMap.description ?? '';
       }
     } else if (category && isValidCategory(category)) {
-      const doc = await readDoc(category, slug);
+      const doc = await readDoc(category, slug, worldId);
       if (doc) {
         entityName = parsed.data.name || doc.displayTitle;
         description = parsed.data.description ?? doc.content;
@@ -94,41 +96,48 @@ export async function POST(request: Request) {
 
     const safeSlug = slugify(slug);
     const filename = `${safeSlug}.png`;
-    const assetPath = getAssetFilePath(filename);
+    const assetPath = getWorldAssetFilePath(worldId, filename);
     await fs.mkdir(path.dirname(assetPath), { recursive: true });
     await fs.writeFile(assetPath, imageBuffer);
 
-    const imageUrl = `/api/assets/${filename}`;
+    const diskImageUrl = `/api/assets/${filename}`;
+    const scopedImageUrl = `/api/worlds/${encodeURIComponent(worldId)}/assets/${filename}`;
 
     // Update frontmatter or map YAML automatically without wiping map metadata
     if (isMap && existingMap) {
-      await saveMap(slug, {
-        title: existingMap.title,
-        kind: existingMap.kind,
-        artMode: existingMap.artMode,
-        description: existingMap.description,
-        environment: existingMap.environment,
-        parentMapSlug: existingMap.parentMapSlug,
-        image: imageUrl,
-        grid: existingMap.grid,
-        pins: existingMap.pins,
-      });
+      await saveMap(
+        slug,
+        {
+          title: existingMap.title,
+          kind: existingMap.kind,
+          artMode: existingMap.artMode,
+          description: existingMap.description,
+          environment: existingMap.environment,
+          parentMapSlug: existingMap.parentMapSlug,
+          image: diskImageUrl,
+          grid: existingMap.grid,
+          pins: existingMap.pins,
+        },
+        worldId
+      );
     } else if (category && isValidCategory(category)) {
-      const existingDoc = await readDoc(category, slug);
+      const existingDoc = await readDoc(category, slug, worldId);
       if (existingDoc) {
         await saveDoc(
           category,
           existingDoc.slug,
-          { ...existingDoc.frontmatter, image: imageUrl },
-          existingDoc.content
+          { ...existingDoc.frontmatter, image: diskImageUrl },
+          existingDoc.content,
+          worldId
         );
       }
     }
 
     return NextResponse.json({
       filename,
-      imageUrl: `${imageUrl}?v=${Date.now()}`,
-      rawImageUrl: imageUrl,
+      imageUrl: `${scopedImageUrl}?v=${Date.now()}`,
+      rawImageUrl: scopedImageUrl,
+      diskImageUrl,
       composedPrompt,
     });
   } catch (err) {

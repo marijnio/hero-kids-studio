@@ -1,8 +1,27 @@
 import fs from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { dump as yamlDump } from 'js-yaml';
-import { CATEGORY_DIRS, getCampaignRoot, resolveCampaignPath } from './paths';
+import { dump as yamlDump, load as yamlLoad } from 'js-yaml';
+import {
+  CATEGORY_DIRS,
+  getCampaignRoot,
+  getStudioConfigPath,
+  getWorldRoot,
+  getWorldsRoot,
+  isSafeSlug,
+  resolveWorldPath,
+  slugify,
+} from './paths';
+import { WORLD_TEMPLATES } from './seed-templates';
+import {
+  CampaignConfigSchema,
+  StudioConfigSchema,
+  type CampaignConfig,
+  type WorldTemplateId,
+} from './types';
+
+export const DEFAULT_TUTORIAL_WORLD_ID = 'tutorial-kelder-vol-ratten';
+export const DEFAULT_SANDBOX_WORLD_ID = 'sandbox';
 
 const IGNORED_ENTRIES = new Set([
   '@eaDir',
@@ -13,505 +32,53 @@ const IGNORED_ENTRIES = new Set([
   'desktop.ini',
 ]);
 
-function isCampaignInitialized(root: string): boolean {
-  if (!existsSync(root)) {
-    return false;
-  }
-  if (existsSync(path.join(root, 'config.yaml'))) {
-    return true;
-  }
+const LEGACY_CAMPAIGN_ENTRIES = [
+  'config.yaml',
+  'rules',
+  'sessions',
+  'entities',
+  'maps',
+  'assets',
+];
+
+const initPromises = new Map<string, Promise<void>>();
+
+function listValidWorldDirs(worldsRoot: string): string[] {
+  if (!existsSync(worldsRoot)) return [];
   try {
-    const entries = readdirSync(root);
-    return entries.some((name) => !IGNORED_ENTRIES.has(name));
+    return readdirSync(worldsRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !IGNORED_ENTRIES.has(entry.name) && isSafeSlug(entry.name))
+      .map((entry) => entry.name)
+      .sort();
   } catch {
-    return true;
+    return [];
   }
 }
 
-const seedPromises = new Map<string, Promise<void>>();
-
-const SAMPLE_CONFIG = {
-  campaign_title: 'De Kronieken van het Fluistermoeras',
-  art_style_prompt:
-    'warm watercolor and ink storybook illustration, clean white background, whimsical fantasy, crisp delicate dark brown ink linework, soft emerald and golden-amber washes',
-  active_heroes: ['leo-the-knight', 'mira-the-ember-mage'],
-};
-
-const SAMPLE_FILES: Array<{ relativePath: string; content: string }> = [
-  {
-    relativePath: 'rules/core-overview.md',
-    content: `---
-title: Hero Kids Basisregels — Sneloverzicht
-category: core
-tags:
-  - regels
-  - naslagwerk
----
-
-# Hero Kids Basisregels — Sneloverzicht
-
-*Hero Kids* gebruikt snelle, kindvriendelijke **zeskantige dobbelstenen (d6)**. Je telt de dobbelstenen **nooit** bij elkaar op — alleen de **hoogste enkele steen** telt!
-
-## De 4 Poelen & Bereik
-- **Handwapen (Kracht):** aangrenzende doelen (+1 d6 tegen een gevallen doel).
-- **Afstand (Behendigheid):** doelen tot **6 velden** ver met vrije zichtlijn (−1 d6 aangrenzend).
-- **Magie (Intelligentie):** doelen tot **4 velden** ver met vrije zichtlijn.
-- **Verdediging:** verdedigen tegen elke binnenkomende aanval.
-- **Gelijkspel wint de aanvaller!** Elke normale treffer doet **1 schade**.
-
-## Levenskracht-vakken (rechts → links afstrepen)
-- **Zwak monster (volgeling):** \`[KO]\` (1 vak)
-- **Normaal monster:** \`[KO] [Gewond]\` (2 vakken)
-- **Held / Sterk monster:** \`[KO] [Gewond] [Gekneusd]\` (3 vakken)
-- **Baas:** \`[KO] [Gewond] [Gekneusd] [Geschaafd]\` (4 vakken)
-
-## Bekwaamheidstoetsen
-Rol **1 basis-d6 + relevante poel + 1 extra d6** (als een *Vaardigheid* of *Bezitting* helpt):
-- **Makkelijk:** 4 · **Normaal:** 5 · **Moeilijk:** 6
-
-## Genezing
-- **Toverdrank (1 actie):** herstelt **alle** levenskracht (of wekt een KO-held).
-- **Uitrusten na een gevecht:** verwijdert **1 schade** (KO → Gewond → Gekneusd → heel).
-
-> Bekijk ook het tabblad **Spelregels** in de studio voor de volledige Woordenlijst, alle 10 Vaardigheden en de interactieve Bekwaamheidstoets-calculator! En check [[house-rules]] voor onze eigen tafelregels.
-`,
-  },
-  {
-    relativePath: 'rules/house-rules.md',
-    content: `---
-title: Huisregels van onze Speltafel
-category: house-rule
-tags:
-  - huisregel
-  - homebrew
-  - ai-context
----
-
-# Huisregels — Fluistermoeras Speltafel
-
-*Deze huisregels worden automatisch meegegeven aan de AI Schrijfkamer bij het bedenken van nieuwe monsters, voorwerpen en ontmoetingen.*
-
-## 1. Heldenster-fiches (Zelfvertrouwen-regel)
-- Elke speler begint elke sessie met **1 houten Ster-fiche**.
-- Een Ster uitgeven betekent: **alle dobbelstenen opnieuw gooien** bij een misser ÓF **+1 extra d6** bij een creatieve stunt (zoals vriendschap sluiten met [[snaggle-the-goblin]]).
-- Spelers verdienen een nieuw fiche door goed samen te werken of een puzzel geweldloos op te lossen.
-
-## 2. Monsterbalans & Niet-Gewelddadige Oplossing
-- Volg de officiële schaling: volgeling 1 vak (\`KO\`), normaal monster 2 vakken, sterk monster 3 vakken, baas 4 vakken.
-- Elk monster krijgt bij voorkeur een **niet-gewelddadige uitweg** (raadsel, hapje, ruilhandel of slaapliedje) in de beschrijving.
-
-## 3. Toverdranken Brouwen
-- Verslagen monsters laten **1 grappig ingrediënt** achter (gloeiend mos, kikkervonk, warme eikel).
-- Tussen sessies brouwt [[elder-bramble]] van 2 ingrediënten een vers voorwerp (zoals [[glowing-berry-potion]]).
-
-## 4. Dubbele 6-en Feestje
-- Rolt een held **twee of meer 6-en** op een aanval? Dan krijgt die een **Heldenzwaai**: +1 bonus-schade ÓF duw het doel 2 velden weg in een modderplas of bladerhoop!
-`,
-  },
-  {
-    relativePath: 'sessions/01-the-goblin-bridge.md',
-    content: `---
-title: De Goblinbrug
-session_number: 1
-date: '2026-12-15'
-status: played
-featured_entities:
-  - leo-the-knight
-  - mira-the-ember-mage
-  - snaggle-the-goblin
-  - moss-goblin-raider
-  - frost-boomerang
-tags:
-  - brug
-  - goblins
-  - starter
----
-
-# Sessie 1 — De Goblinbrug
-
-## Wat er gebeurde
-[[leo-the-knight]] en [[mira-the-ember-mage]] trokken eropuit vanuit Wilgenbeek nadat [[elder-bramble]] merkte dat er lantaarns verdwenen op het pad naar de [[sunken-ruins]].
-
-Bij de oude stenen boogbrug eisten twee ondeugende [[moss-goblin-raider|Mosgoblin Rovers]] *"drie glimmende steentjes of één hele goede grap"* als tol! Mira liet een onschuldige vonkenpluim ontploffen waardoor de verkenners schrokken, en Leo ruilde een koperen fluitje om hun leider [[snaggle-the-goblin]] voor zich te winnen.
-
-## Belangrijke Ontdekkingen
-- **[[snaggle-the-goblin]]** bleek vriendelijk en doodsbenauwd voor een "grote bemoste stamper" bij de waterleliepoel.
-- Achter de brugboog vonden de helden een vergeten tas met de **[[frost-boomerang]]**.
-- Snaggle tekende een scheve krijtpijl richting de [[sunken-ruins]].
-
-## Open Verhaallijnen
-- Wie heeft de grote [[swamp-golem]] bij het altaar wakker gemaakt?
-- Snaggle hoorde een vreemd gezoem uit de oude ruïnes bij schemering.
-`,
-  },
-  {
-    relativePath: 'sessions/02-whispers-in-the-sunken-ruins.md',
-    content: `---
-title: Gefluister in de Verzonken Ruïnes
-session_number: 2
-date: '2026-12-30'
-status: planned
-featured_entities:
-  - leo-the-knight
-  - mira-the-ember-mage
-  - elder-bramble
-  - snaggle-the-goblin
-  - swamp-golem
-  - moss-goblin-raider
-  - glowing-berry-potion
-tags:
-  - ruines
-  - eindbaas
-  - mysterie
----
-
-# Sessie 2 — Gefluister in de Verzonken Ruïnes
-
-## Introductie (Voorlezen)
-> *Ochtendmist krult rond de bemoste stenen van de [[sunken-ruins]]. Aan de overkant van de waterleliepoel beweegt iets groots met een zachte plons. Achter de vervallen boog zwaait een kleine goblin met een lantaarn.*
-
-## Bijzonderheden (Plattegrond: [[sunken-ruins]])
-- **Pin #1 — Stenen Brug:** Twee [[moss-goblin-raider|Mosgoblin Rovers]] spelen kiezel-gooien. Met *Overtuigen* of eten zijn ze meteen vriendjes.
-- **Pin #2 — Snaggles Schuilplaats:** [[snaggle-the-goblin]] geeft de helden een [[glowing-berry-potion]] van [[elder-bramble]].
-- **Pin #3 — Waterleliepoel:** De [[swamp-golem]] wordt wakker als iemand hard spettert of het altaar aanraakt zonder het rivierliedje te neuriën.
-- **Pin #4 — Stenen Altaar:** Onder de oplichtende runen ligt een aanwijzing over de vermiste lantaarnkern.
-
-## Bekwaamheidstoetsen
-- *Intelligentie (Oplettendheid), drempel 4:* Hoor de diepe hik van de [[swamp-golem]] onder het water.
-- *Intelligentie (Kennis), drempel 5:* Ontcijfer de runen van het rivierliedje bij het altaar.
-
-## Monsters & Schaling
-- **1 held:** 1 × [[moss-goblin-raider]], 1 × [[swamp-golem]]
-- **2 helden:** 2 × [[moss-goblin-raider]], 1 × [[swamp-golem]]
-- **3–4 helden:** 3 × [[moss-goblin-raider]], 1 × [[swamp-golem]]
-
-## Tactieken & Uitkomst
-- De helden verdienen een extra **Heldenster** als ze de [[swamp-golem]] kalmeren zonder hem KO te slaan!
-- Daarna mogen ze **uitrusten** (1 schade herstellen) en een druppel *Zingende Dauw* meenemen voor [[house-rules|drankjes brouwen]].
-`,
-  },
-  {
-    relativePath: 'entities/heroes/leo-the-knight.md',
-    content: `---
-name: Leo de Ridder
-type: hero
-melee: 2
-ranged: 0
-magic: 0
-armor: 2
-health: 3
-normal_attack: 'Snijdende Slag: Handwapen-aanval op een aangrenzend doel.'
-special_move: 'Wervelwind: Verdeel je dobbelstenen over meerdere aangrenzende doelen (min. 1 d6 per doel).'
-bonus_ability: 'Samenwerking: +1 extra d6 als je een doel aanvalt dat al is aangevallen door een metgezel sinds je laatste beurt.'
-skills:
-  - Overtuigen
-inventory:
-  - Toverdrank
-  - Toverdrank
-  - Eten
-special_traits: []
-has_3d_mini: true
-image: /api/assets/leo-the-knight.png
-tags:
-  - held
-  - ridder
-  - handwapen
-  - starter
----
-
-# Leo de Ridder
-
-Een vrolijke, vastberaden jonge beschermer in een rode cape met een rond houten schild waarop een gouden ster geschilderd is.
-
-## Persoonlijkheid & Rollenspel-haakjes
-- Stapt altijd tussen gevaar en kleinere wezens of verdwaalde reizigers.
-- Bewaart drie pleisters en een pindakaaskoekje in zijn gordeltas.
-- **Beste vriendin:** [[mira-the-ember-mage]] — ze checken altijd twee keer hun rugzak voor vertrek.
-
-## Banden
-- Opgeleid door [[elder-bramble]] (*"Een schild is om te beschermen, niet om mee op te scheppen!"*).
-- Draagt een geluksknoopje dat hij ruilde met [[snaggle-the-goblin]].
-`,
-  },
-  {
-    relativePath: 'entities/heroes/mira-the-ember-mage.md',
-    content: `---
-name: Mira de Vonkentovenaar
-type: hero
-melee: 0
-ranged: 0
-magic: 2
-armor: 1
-health: 3
-normal_attack: 'Vonkenbal: Magie-aanval op een doel tot 4 velden ver.'
-special_move: 'Eikelvonk: Val alle aangrenzende doelen aan met 1 dobbelsteen elk — vriend én vijand!'
-bonus_ability: 'Extra Kracht: Rol +1 extra aanvalsdobbelsteen zodra je schade hebt opgelopen.'
-skills:
-  - Kennis
-inventory:
-  - Toverdrank
-  - Toverdrank
-  - Kruiden
-special_traits: []
-has_3d_mini: true
-image: /api/assets/mira-the-ember-mage.png
-tags:
-  - held
-  - tovenaar
-  - magie
-  - starter
----
-
-# Mira de Vonkentovenaar
-
-Een nieuwsgierige jonge tovenares met een mosgroene puntmuts, warme barnsteensjaal en een eikenhouten staf met een zacht gloeiende eikel.
-
-## Persoonlijkheid & Rollenspel-haakjes
-- Tekent graag gloeiende runen, kikkers en gekke goblinhoeden in haar zakboekje.
-- Haar sjaal puft warme kaneelrook uit zodra ze een 6 rolt!
-- **Teamgenoot:** Trekt er samen met [[leo-the-knight]] op uit naar de [[sunken-ruins]].
-
-## Spreukenboek
-- Kan natte laarzen drogen, donkere ruïnes verlichten en oude stenen letters lezen.
-- Nieuwsgierig om de [[frost-boomerang]] te combineren met haar vuurvonken!
-`,
-  },
-  {
-    relativePath: 'entities/npcs/snaggle-the-goblin.md',
-    content: `---
-name: Snaggle de Goblin
-type: npc
-role: Eigenwijze Verzamelaar & Gids
-attitude: Vriendelijk (na ruilhandel)
-has_3d_mini: false
-image: /api/assets/snaggle-the-goblin.png
-tags:
-  - personage
-  - goblin
-  - koopman
----
-
-# Snaggle de Goblin
-
-Een piepkleine, enthousiaste groene goblin met een veel te grote rugzak vol glimmende knopen, kromme lepels, koperen sleutels en verregende krijtkaartjes.
-
-## Stem & Maniertjes
-- Praat in snelle, vrolijke stootjes: *"Oooh, glimmend! Eerlijke ruil, ja-ja?"*
-- Telt zijn schatten door knopen tegen zijn tinnen mok te tikken.
-- Stiekem bang voor hele grote kikkers en onweer.
-
-## Rollenspel-haakjes
-- Kent droge stapstenen dwars door de [[sunken-ruins]].
-- Ontmoette de helden tijdens [[01-the-goblin-bridge]] en wil graag een [[glowing-berry-potion]] ruilen tegen een mooi steentje of goed verhaal.
-`,
-  },
-  {
-    relativePath: 'entities/npcs/elder-bramble.md',
-    content: `---
-name: Oudste Braam
-type: npc
-role: Dorpsoudste & Drankjesbrouwer
-attitude: Warm & Wijs
-has_3d_mini: false
-image: /api/assets/elder-bramble.png
-tags:
-  - personage
-  - mentor
-  - alchemie
----
-
-# Oudste Braam
-
-De vriendelijke dorpsoudste van Wilgenbeek met een bemoste sjaal en een koperen lantaarn die zelfs in de storm niet uitwaait.
-
-## Stem & Maniertjes
-- Grinnikt zachtjes en tikt met zijn knoestige wandelstok wanneer hij nadenkt.
-- Schenkt warme appelcider en verzint simpele raadsels voor elk vertrek.
-
-## Diensten & Verhaalhaakjes
-- Brouwt vreemde monster-ingrediënten om tot toverdranken volgens [[house-rules]] (zoals [[glowing-berry-potion]]).
-- Kent het oude rivierliedje waarmee je de [[swamp-golem]] gerust kunt stellen.
-`,
-  },
-  {
-    relativePath: 'entities/creatures/swamp-golem.md',
-    content: `---
-name: Moerasgolem
-type: creature
-melee: 3
-ranged: 1
-magic: 0
-armor: 2
-health: 4
-normal_attack: 'Modderklap: Handwapen-aanval op een aangrenzend doel.'
-special_move: 'Moddergolf: Slaat op het water — iedereen binnen 2 velden wordt 1 veld weggeduwd bij een treffer.'
-bonus_ability: 'Zwaar Steen: Magie en afstand tegen jou doen pas schade als de aanvaller minstens een 4 rolt, maar je kan niet harder dan 3 velden lopen.'
-skills: []
-inventory: []
-special_traits: []
-has_3d_mini: false
-image: /api/assets/swamp-golem.png
-tags:
-  - monster
-  - baas
-  - moeras
----
-
-# Moerasgolem
-
-Een torenhoge maar goedhartige reus van rivierkeien, verweven wortels, zacht mos en twee bloeiende waterlelies op zijn schouders.
-
-## Uiterlijk (Voorlezen / Art)
-Grote ronde stenen kaak, gevlochten takkenarmen, zachtgroen mos, bloeiende roze waterlelies en warm gloeiende barnstenen oogjes.
-
-## Tactieken
-- Slaapt onder de waterleliepoel in de [[sunken-ruins]].
-- Telegrafeert zijn **Moddergolf** één beurt van tevoren (*"Hij heft beide reuzenhanden hoog boven zijn hoofd!"*).
-- De [[frost-boomerang]] bevriest tijdelijk zijn moddergewrichten.
-
-## Niet-Gewelddadige Oplossing (Huisregel!)
-- De Moerasgolem is niet kwaadaardig — hij heeft gewoon de **hik** en mist het oude rivierliedje!
-- Zing [[elder-bramble]]'s slaapliedje, leg zijn gevallen stenen terug of geef hem een zoet besje.
-`,
-  },
-  {
-    relativePath: 'entities/creatures/moss-goblin-raider.md',
-    content: `---
-name: Mosgoblin Rover
-type: creature
-melee: 1
-ranged: 2
-magic: 0
-armor: 1
-health: 2
-normal_attack: 'Kiezelslingers: Afstandsaanval tot 6 velden ver (−1 d6 aangrenzend).'
-special_move: 'Trucschot: Stuitert een kiezel langs een schild om dekking te negeren.'
-bonus_ability: 'Sluipkampioen: Krijgt +1 d6 verdediging wanneer hij achter struiken of stenen staat.'
-skills:
-  - Sluipen
-inventory: []
-special_traits: []
-has_3d_mini: false
-image: /api/assets/moss-goblin-raider.png
-tags:
-  - monster
-  - goblin
-  - moeras
----
-
-# Mosgoblin Rover
-
-Vlugge, giechelende bosgoblins met een muts van gestikte eikenbladeren en een houten katapult vol gladde steentjes.
-
-## Tactieken & Eigenaardigheden
-- Verstoppen zich altijd achter brugleuningen of boomstammen.
-- Geven zich meteen over voor een sterke grap, lekker eten of op bevel van [[snaggle-the-goblin]].
-- Laten **1 glimmend steentje of gloeiend mosje** achter (handig volgens [[house-rules]]).
-`,
-  },
-  {
-    relativePath: 'entities/items/frost-boomerang.md',
-    content: `---
-name: Vorstboemerang
-type: item
-item_kind: uitrusting
-effect: 'Gooi tot 4 velden ver (2 d6 Afstand). Doet 1 schade, bevriest de voeten van het doel 1 beurt en vliegt terug in je hand.'
-uses: 1× per ontmoeting
-image: /api/assets/frost-boomerang.png
-tags:
-  - schat
-  - afstand
-  - ijs
----
-
-# Vorstboemerang
-
-Een lichtblauw houten boemerangetje met leren handvat en fijne ijsrunen. Bij elke worp dwarrelen er kleine sneeuwvonkjes af.
-
-## Vindplaats
-Gevonden achter de brugboog in [[01-the-goblin-bridge]] en aangeduid op de plattegrond van [[sunken-ruins]].
-
-## Slim Gebruik
-- Bevriest wiebelige stapstenen zodat de helden veilig oversteken.
-- Remt de modderige gewrichten van de [[swamp-golem]] even af.
-`,
-  },
-  {
-    relativePath: 'entities/items/glowing-berry-potion.md',
-    content: `---
-name: Gloeiende Bessendrank
-type: item
-item_kind: voorwerp
-effect: 'Herstelt direct alle levenskracht (of wekt een KO-held) en geeft 10 minuten zacht lantaarnlicht.'
-uses: 1 gebruik
-image: /api/assets/glowing-berry-potion.png
-tags:
-  - toverdrank
-  - genezing
-  - schat
----
-
-# Gloeiende Bessendrank
-
-Een rond glazen flesje met kurk, touwtje en een gedroogd blad. Binnenin bruist een smaragdgroene en barnsteenkleurige bessenelixer.
-
-## Recept
-Gebrouwen door [[elder-bramble]] volgens onze [[house-rules]]. Smaakt naar warme appelcider en bruisende bosbessen!
-`,
-  },
-];
-
-const SAMPLE_MAP = {
-  title: 'Verzonken Ruïnes van het Fluistermoeras',
-  image: '/api/assets/sunken-ruins-map.png',
-  pins: [
-    {
-      id: 'pin-bridge-scouts',
-      number: 1,
-      xPercent: 22,
-      yPercent: 76,
-      label: 'Oude Stenen Brug',
-      notes: 'Twee giechelende rovers met katapults. Snel om te kopen met een goede grap of hapjes.',
-      linkedEntitySlug: 'moss-goblin-raider',
-    },
-    {
-      id: 'pin-snaggle-arch',
-      number: 2,
-      xPercent: 74,
-      yPercent: 52,
-      label: 'Bemoste Boog-schuilplaats',
-      notes: 'Snaggle gluurt achter de gevallen pilaar en geeft een Gloeiende Bessendrank.',
-      linkedEntitySlug: 'snaggle-the-goblin',
-    },
-    {
-      id: 'pin-lily-pond',
-      number: 3,
-      xPercent: 48,
-      yPercent: 52,
-      label: 'Waterleliepoel',
-      notes: 'De Moerasgolem slaapt onder het wateroppervlak. Hard spetteren maakt hem wakker!',
-      linkedEntitySlug: 'swamp-golem',
-    },
-    {
-      id: 'pin-stone-altar',
-      number: 4,
-      xPercent: 60,
-      yPercent: 25,
-      label: 'Gekerfd Stenen Altaar',
-      notes: 'Runen van het oude rivierliedje plus een koud relikwie naast de voet.',
-      linkedEntitySlug: 'frost-boomerang',
-    },
-  ],
-};
-
-async function copySeedAssets(targetAssetsDir: string): Promise<void> {
-  const sourceDir = path.resolve(process.cwd(), 'public', 'seed-assets');
-  if (!existsSync(sourceDir)) {
-    return;
+function detectLegacyEntries(root: string): string[] {
+  if (!existsSync(root)) return [];
+  try {
+    const entries = readdirSync(root);
+    return entries.filter((name) => LEGACY_CAMPAIGN_ENTRIES.includes(name));
+  } catch {
+    return [];
   }
+}
+
+async function copySeedAssets(
+  seedAssetsSubdir: string | null,
+  targetAssetsDir: string
+): Promise<void> {
+  if (seedAssetsSubdir === null) return;
+  const sourceDir = seedAssetsSubdir
+    ? path.resolve(process.cwd(), 'public', 'seed-assets', seedAssetsSubdir)
+    : path.resolve(process.cwd(), 'public', 'seed-assets');
+  if (!existsSync(sourceDir)) return;
+
+  await fs.mkdir(targetAssetsDir, { recursive: true });
   const entries = await fs.readdir(sourceDir, { withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || IGNORED_ENTRIES.has(entry.name)) continue;
     const src = path.join(sourceDir, entry.name);
     const dest = path.join(targetAssetsDir, entry.name);
     if (!existsSync(dest)) {
@@ -520,43 +87,202 @@ async function copySeedAssets(targetAssetsDir: string): Promise<void> {
   }
 }
 
-async function runSeed(): Promise<void> {
-  const root = getCampaignRoot();
-  if (isCampaignInitialized(root)) {
-    return;
-  }
+async function writeStudioConfigFile(defaultWorld: string): Promise<void> {
+  const studioPath = getStudioConfigPath();
+  await fs.mkdir(path.dirname(studioPath), { recursive: true });
+  const validated = StudioConfigSchema.parse({
+    schema_version: 2,
+    default_world: defaultWorld,
+  });
+  await fs.writeFile(studioPath, yamlDump(validated, { lineWidth: 100 }), 'utf-8');
+}
 
-  await fs.mkdir(root, { recursive: true });
+async function ensureStudioDefaultWorld(validWorlds: string[]): Promise<void> {
+  const studioPath = getStudioConfigPath();
+  let currentDefault = '';
+  if (existsSync(studioPath)) {
+    try {
+      const raw = await fs.readFile(studioPath, 'utf-8');
+      const parsed = yamlLoad(raw);
+      const cfg = StudioConfigSchema.parse(parsed && typeof parsed === 'object' ? parsed : {});
+      currentDefault = cfg.default_world;
+    } catch {
+      currentDefault = '';
+    }
+  }
+  if (!currentDefault || !validWorlds.includes(currentDefault)) {
+    await writeStudioConfigFile(validWorlds[0]);
+  }
+}
+
+export async function seedWorldFromTemplate(
+  worldId: string,
+  templateId: WorldTemplateId,
+  overrides?: Partial<CampaignConfig>
+): Promise<CampaignConfig> {
+  const template = WORLD_TEMPLATES[templateId];
+  const worldRoot = getWorldRoot(worldId);
+
+  await fs.mkdir(worldRoot, { recursive: true });
   for (const relDir of Object.values(CATEGORY_DIRS)) {
-    await fs.mkdir(resolveCampaignPath(relDir), { recursive: true });
+    await fs.mkdir(resolveWorldPath(worldId, relDir), { recursive: true });
   }
 
-  const configPath = resolveCampaignPath('config.yaml');
-  await fs.writeFile(configPath, yamlDump(SAMPLE_CONFIG, { lineWidth: 100 }), 'utf-8');
+  const mergedConfig = CampaignConfigSchema.parse({
+    ...template.config,
+    ...(overrides ?? {}),
+  });
 
-  for (const file of SAMPLE_FILES) {
-    const target = resolveCampaignPath(file.relativePath);
+  await fs.writeFile(
+    resolveWorldPath(worldId, 'config.yaml'),
+    yamlDump(mergedConfig, { lineWidth: 100 }),
+    'utf-8'
+  );
+
+  for (const file of template.files) {
+    const target = resolveWorldPath(worldId, file.relativePath);
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, file.content, 'utf-8');
   }
 
-  const mapPath = resolveCampaignPath('maps', 'sunken-ruins.yaml');
-  await fs.writeFile(mapPath, yamlDump(SAMPLE_MAP, { lineWidth: 100 }), 'utf-8');
+  for (const map of template.maps) {
+    const mapPath = resolveWorldPath(worldId, 'maps', `${map.slug}.yaml`);
+    await fs.mkdir(path.dirname(mapPath), { recursive: true });
+    await fs.writeFile(mapPath, yamlDump(map.data, { lineWidth: 100 }), 'utf-8');
+  }
 
-  await copySeedAssets(resolveCampaignPath(CATEGORY_DIRS.assets));
+  await copySeedAssets(
+    template.seedAssetsSubdir,
+    resolveWorldPath(worldId, CATEGORY_DIRS.assets)
+  );
+
+  return mergedConfig;
 }
 
-export async function ensureCampaignSeeded(): Promise<void> {
+export async function resetWorldFromTemplate(
+  worldId: string,
+  templateId: WorldTemplateId
+): Promise<CampaignConfig> {
+  const worldRoot = getWorldRoot(worldId);
+  if (existsSync(worldRoot)) {
+    await fs.rm(worldRoot, { recursive: true, force: true });
+  }
+  return seedWorldFromTemplate(worldId, templateId);
+}
+
+async function migrateLegacyCampaign(root: string, legacyEntries: string[]): Promise<string> {
+  let legacyRawConfig: Record<string, unknown> = {};
+  const legacyConfigPath = path.join(root, 'config.yaml');
+  if (existsSync(legacyConfigPath)) {
+    try {
+      const raw = await fs.readFile(legacyConfigPath, 'utf-8');
+      const parsed = yamlLoad(raw);
+      if (parsed && typeof parsed === 'object') {
+        legacyRawConfig = parsed as Record<string, unknown>;
+      }
+    } catch {
+      legacyRawConfig = {};
+    }
+  }
+
+  const rawTitle =
+    typeof legacyRawConfig.campaign_title === 'string' && legacyRawConfig.campaign_title.trim()
+      ? legacyRawConfig.campaign_title.trim()
+      : 'mijn-campagne';
+
+  let migratedSlug = slugify(rawTitle);
+  if (
+    migratedSlug === DEFAULT_TUTORIAL_WORLD_ID ||
+    migratedSlug === DEFAULT_SANDBOX_WORLD_ID
+  ) {
+    migratedSlug = `${migratedSlug}-campagne`;
+  }
+
+  const worldsRoot = getWorldsRoot();
+  await fs.mkdir(worldsRoot, { recursive: true });
+  const targetRoot = getWorldRoot(migratedSlug);
+  await fs.mkdir(targetRoot, { recursive: true });
+
+  for (const entryName of legacyEntries) {
+    const src = path.join(root, entryName);
+    const dest = path.join(targetRoot, entryName);
+    if (!existsSync(dest)) {
+      await fs.rename(src, dest);
+    }
+  }
+
+  // Ensure every standard subdirectory exists inside the migrated world
+  for (const relDir of Object.values(CATEGORY_DIRS)) {
+    await fs.mkdir(resolveWorldPath(migratedSlug, relDir), { recursive: true });
+  }
+
+  // Upgrade config.yaml in place with new optional multi-world fields
+  const upgradedConfig = CampaignConfigSchema.parse({
+    ...legacyRawConfig,
+    kind: legacyRawConfig.kind ?? 'campaign',
+    accent: legacyRawConfig.accent ?? 'amber',
+  });
+  await fs.writeFile(
+    resolveWorldPath(migratedSlug, 'config.yaml'),
+    yamlDump(upgradedConfig, { lineWidth: 100 }),
+    'utf-8'
+  );
+
+  return migratedSlug;
+}
+
+async function runStudioInit(): Promise<void> {
   const root = getCampaignRoot();
-  if (isCampaignInitialized(root)) {
+  const worldsRoot = path.join(root, 'worlds');
+
+  // Case A: Already multi-world initialized
+  const existingWorlds = listValidWorldDirs(worldsRoot);
+  if (existingWorlds.length > 0) {
+    await ensureStudioDefaultWorld(existingWorlds);
     return;
   }
-  let promise = seedPromises.get(root);
+
+  await fs.mkdir(root, { recursive: true });
+
+  // Case B: Legacy flat ./campaign/ directory detected -> lossless auto-migration
+  const legacyEntries = detectLegacyEntries(root);
+  if (legacyEntries.length > 0) {
+    const migratedSlug = await migrateLegacyCampaign(root, legacyEntries);
+
+    if (!existsSync(getWorldRoot(DEFAULT_TUTORIAL_WORLD_ID))) {
+      await seedWorldFromTemplate(DEFAULT_TUTORIAL_WORLD_ID, 'tutorial-kelder-vol-ratten');
+    }
+    if (!existsSync(getWorldRoot(DEFAULT_SANDBOX_WORLD_ID))) {
+      await seedWorldFromTemplate(DEFAULT_SANDBOX_WORLD_ID, 'sandbox');
+    }
+
+    await writeStudioConfigFile(migratedSlug);
+    return;
+  }
+
+  // Case C: Fresh or empty (or NAS-metadata-only) directory -> seed Tutorial + Sandbox
+  await fs.mkdir(worldsRoot, { recursive: true });
+  await seedWorldFromTemplate(DEFAULT_TUTORIAL_WORLD_ID, 'tutorial-kelder-vol-ratten');
+  await seedWorldFromTemplate(DEFAULT_SANDBOX_WORLD_ID, 'sandbox');
+  await writeStudioConfigFile(DEFAULT_TUTORIAL_WORLD_ID);
+}
+
+export async function ensureStudioInitialized(): Promise<void> {
+  const root = getCampaignRoot();
+  const worldsRoot = path.join(root, 'worlds');
+  const existingWorlds = listValidWorldDirs(worldsRoot);
+  if (existingWorlds.length > 0 && existsSync(path.join(root, 'studio.yaml'))) {
+    return;
+  }
+  let promise = initPromises.get(root);
   if (!promise) {
-    promise = runSeed().finally(() => {
-      seedPromises.delete(root);
+    promise = runStudioInit().finally(() => {
+      initPromises.delete(root);
     });
-    seedPromises.set(root, promise);
+    initPromises.set(root, promise);
   }
   await promise;
 }
+
+/** Backwards-compatible alias for routes/helpers expecting the old name. */
+export const ensureCampaignSeeded = ensureStudioInitialized;

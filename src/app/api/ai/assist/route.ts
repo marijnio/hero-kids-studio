@@ -4,6 +4,7 @@ import { AiNotConfiguredError, AiProviderError, extractJsonFromText, generateTex
 import { buildRulesetContext, buildStoryContext } from '@/lib/ai-context';
 import { getCampaignIndex } from '@/lib/campaign/store';
 import { isValidCategory, slugify } from '@/lib/campaign/paths';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -41,7 +42,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const index = await getCampaignIndex();
+    const worldId = await resolveRequestWorldId(request);
+    const index = await getCampaignIndex(worldId);
     const { action, title, currentMarkdown, userPrompt, category } = parsed.data;
 
     if (action === 'generate_creature' || action === 'generate_item') {

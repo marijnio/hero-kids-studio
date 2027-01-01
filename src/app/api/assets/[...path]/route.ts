@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { getAssetFilePath, PathSecurityError } from '@/lib/campaign/paths';
-import { ensureCampaignSeeded } from '@/lib/campaign/seed';
+import { getWorldAssetFilePath, PathSecurityError } from '@/lib/campaign/paths';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,13 +17,13 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ path: string[] }> }
 ) {
   const { path: segments } = await context.params;
   try {
-    await ensureCampaignSeeded();
-    const targetPath = getAssetFilePath(...segments);
+    const worldId = await resolveRequestWorldId(request);
+    const targetPath = getWorldAssetFilePath(worldId, ...segments);
     const data = await fs.readFile(targetPath);
     const ext = path.extname(targetPath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';

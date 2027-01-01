@@ -611,7 +611,7 @@ export function PrintStudioClient() {
 
   return (
     <PrintStudioInner
-      key={`${initialMode}|${initialSlugsParam ?? ''}|${initialSlug ?? ''}|${initialLayer}`}
+      key={`${index.worldId}|${initialMode}|${initialSlugsParam ?? ''}|${initialSlug ?? ''}|${initialLayer}`}
       index={index}
       initialMode={initialMode}
       initialSlugsParam={initialSlugsParam}

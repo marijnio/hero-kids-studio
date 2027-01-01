@@ -14,6 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from '@/components/CampaignProvider';
 import { BattlemapGridOverlay } from '@/components/BattlemapGridOverlay';
 import type { MapArtMode, MapKind } from '@/lib/campaign/types';
@@ -25,7 +26,7 @@ import {
 } from '@/lib/maps/grid';
 
 export default function MapsPage() {
-  const { index, loading, refresh, showToast } = useCampaign();
+  const { index, activeWorldId, loading, refresh, showToast } = useCampaign();
   const router = useRouter();
 
   const [filterKind, setFilterKind] = useState<'all' | MapKind>('all');
@@ -89,7 +90,7 @@ export default function MapsPage() {
       const formData = new FormData();
       formData.append('file', file);
       if (title.trim()) formData.append('slug', `${title.trim()}-kaart`);
-      const res = await fetch('/api/assets/upload', { method: 'POST', body: formData });
+      const res = await worldFetch('/api/assets/upload', { method: 'POST', body: formData });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Uploaden mislukt.');
       setImageUrl(data.url);
@@ -108,7 +109,7 @@ export default function MapsPage() {
     try {
       const safeCols = Math.min(40, Math.max(3, Math.round(columns) || 10));
       const safeRows = Math.min(40, Math.max(3, Math.round(rows) || 7));
-      const res = await fetch('/api/maps', {
+      const res = await worldFetch('/api/maps', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -156,7 +157,7 @@ export default function MapsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-[#25526b]">
-            Overzichts- &amp; Gevechtskaarten · ./campaign/maps/
+            Overzichts- &amp; Gevechtskaarten · ./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}maps/
           </div>
           <h1 className="font-display text-3xl font-semibold text-ink">
             Interactieve Plattegronden
@@ -306,7 +307,7 @@ export default function MapsPage() {
                       {map.title}
                     </Link>
                     <div className="flex items-center gap-2 flex-wrap text-[11px] text-ink-soft">
-                      <span className="font-mono">./campaign/maps/{map.slug}.yaml</span>
+                      <span className="font-mono">./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}maps/{map.slug}.yaml</span>
                       {parentMap && (
                         <Link
                           href={`/maps/${parentMap.slug}`}

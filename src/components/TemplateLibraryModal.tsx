@@ -8,6 +8,7 @@ import {
   HERO_TEMPLATES,
   MONSTER_TEMPLATES,
 } from '@/lib/rules/catalog-nl';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from './CampaignProvider';
 import { DicePoolStrip } from './DicePoolStrip';
 
@@ -58,7 +59,7 @@ export function TemplateLibraryModal({ open, mode, onClose }: TemplateLibraryMod
     setImportingSlug(hero.slug);
     try {
       const content = `# ${hero.name}\n\n${hero.description}\n\n## Normale Aanval\n${hero.normal_attack}\n\n## Speciale Actie\n${hero.special_move}\n\n## Bonus Vermogen\n${hero.bonus_ability}\n`;
-      const res = await fetch('/api/docs/heroes', {
+      const res = await worldFetch('/api/docs/heroes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -101,7 +102,7 @@ export function TemplateLibraryModal({ open, mode, onClose }: TemplateLibraryMod
     setImportingSlug(monster.slug);
     try {
       const content = `# ${monster.name}\n\n${monster.notes}\n\n## Normale Aanval\n${monster.normal_attack}\n\n## Speciale Actie\n${monster.special_move}\n\n## Bonus Vermogen\n${monster.bonus_ability}\n`;
-      const res = await fetch('/api/docs/creatures', {
+      const res = await worldFetch('/api/docs/creatures', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -143,7 +144,7 @@ export function TemplateLibraryModal({ open, mode, onClose }: TemplateLibraryMod
   const importAdventure = async (adv: (typeof ADVENTURE_TEMPLATES)[number]) => {
     setImportingSlug(adv.slug);
     try {
-      const res = await fetch('/api/docs/sessions', {
+      const res = await worldFetch('/api/docs/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

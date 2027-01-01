@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Columns2,
+  Copy,
   Eye,
   Link2,
   PenLine,
@@ -16,7 +17,9 @@ import {
 } from 'lucide-react';
 import { CATEGORY_LABELS, CATEGORY_SINGULAR, type DocCategory } from '@/lib/campaign/paths';
 import type { CampaignDoc } from '@/lib/campaign/types';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from './CampaignProvider';
+import { CopyToWorldModal } from './CopyToWorldModal';
 import { FrontmatterPanel } from './FrontmatterPanel';
 import { MarkdownPreview } from './MarkdownPreview';
 import { AiCopilotSidebar } from './AiCopilotSidebar';
@@ -31,7 +34,7 @@ export function EditorWorkspace({
   slug: string;
 }) {
   const router = useRouter();
-  const { index, refresh, showToast } = useCampaign();
+  const { index, activeWorldId, refresh, showToast } = useCampaign();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [doc, setDoc] = useState<CampaignDoc | null>(null);
@@ -45,10 +48,11 @@ export function EditorWorkspace({
   const [aiOpen, setAiOpen] = useState(false);
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [copyModalOpen, setCopyModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/docs/${category}/${slug}`, { cache: 'no-store' })
+    worldFetch(`/api/docs/${category}/${slug}`, { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Bestand niet gevonden.');
@@ -71,13 +75,13 @@ export function EditorWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [category, slug]);
+  }, [category, slug, activeWorldId]);
 
   const handleSave = async () => {
     if (!doc || saving) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/docs/${category}/${slug}`, {
+      const res = await worldFetch(`/api/docs/${category}/${slug}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ frontmatter, content }),
@@ -117,7 +121,7 @@ export function EditorWorkspace({
 
   const handleDelete = async () => {
     try {
-      const res = await fetch(`/api/docs/${category}/${slug}`, { method: 'DELETE' });
+      const res = await worldFetch(`/api/docs/${category}/${slug}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Verwijderen mislukt.');
@@ -217,7 +221,7 @@ export function EditorWorkspace({
               )}
             </div>
             <div className="text-[11px] font-mono text-ink-soft truncate">
-              ./campaign/{doc.relativePath}
+              ./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}{doc.relativePath}
             </div>
           </div>
         </div>
@@ -253,6 +257,15 @@ export function EditorWorkspace({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" /> AI-schrijfhulp
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCopyModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-linen"
+            title="Kopieer dit bestand naar een andere wereld"
+          >
+            <Copy className="w-3.5 h-3.5" /> Kopieer naar wereld
           </button>
 
           <Link
@@ -437,7 +450,7 @@ export function EditorWorkspace({
               &ldquo;{displayTitle}&rdquo; verwijderen?
             </h3>
             <p className="text-xs text-ink-muted leading-relaxed">
-              Hiermee wordt <code>./campaign/{doc.relativePath}</code> blijvend verwijderd.
+              Hiermee wordt <code>./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}{doc.relativePath}</code> blijvend verwijderd.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -458,6 +471,18 @@ export function EditorWorkspace({
           </div>
         </div>
       )}
+      <CopyToWorldModal
+        open={copyModalOpen}
+        items={[
+          {
+            itemType: 'doc',
+            category,
+            slug,
+            title: displayTitle,
+          },
+        ]}
+        onClose={() => setCopyModalOpen(false)}
+      />
     </div>
   );
 }

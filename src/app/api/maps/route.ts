@@ -7,6 +7,7 @@ import {
   MapKindSchema,
 } from '@/lib/campaign/types';
 import { PathSecurityError } from '@/lib/campaign/paths';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -23,9 +24,10 @@ const CreateMapSchema = z.object({
   grid: MapGridSchema.partial().optional(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const maps = await listMaps();
+    const worldId = await resolveRequestWorldId(request);
+    const maps = await listMaps(worldId);
     return NextResponse.json({ maps });
   } catch (err) {
     return NextResponse.json(
@@ -37,6 +39,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const worldId = await resolveRequestWorldId(request);
     const body = await request.json();
     const parsed = CreateMapSchema.safeParse(body);
     if (!parsed.success) {
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const map = await createMap(parsed.data);
+    const map = await createMap(parsed.data, worldId);
     return NextResponse.json({ map }, { status: 201 });
   } catch (err) {
     if (err instanceof PathSecurityError) {

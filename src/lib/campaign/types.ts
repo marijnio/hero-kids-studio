@@ -31,17 +31,75 @@ const clampedBool = (fallback: boolean) =>
     return fallback;
   }, z.boolean());
 
+export const WorldKindSchema = z.enum(['campaign', 'sandbox', 'tutorial']);
+export type WorldKind = z.infer<typeof WorldKindSchema>;
+
+export const WorldAccentSchema = z.enum(['amber', 'emerald', 'indigo', 'crimson', 'slate']);
+export type WorldAccent = z.infer<typeof WorldAccentSchema>;
+
+export const WorldTemplateIdSchema = z.enum([
+  'blank',
+  'sandbox',
+  'tutorial-kelder-vol-ratten',
+  'fluistermoeras',
+]);
+export type WorldTemplateId = z.infer<typeof WorldTemplateIdSchema>;
+
+export const StudioConfigSchema = z.object({
+  schema_version: z.number().int().default(2),
+  default_world: z.string().default(''),
+});
+
+export type StudioConfig = z.infer<typeof StudioConfigSchema>;
+
 export const CampaignConfigSchema = z.object({
   campaign_title: z.string().min(1).default('Hero Kids Campagne'),
+  description: z.string().default(''),
+  kind: WorldKindSchema.default('campaign'),
+  accent: WorldAccentSchema.default('amber'),
+  seed_template: z.string().default(''),
   art_style_prompt: z
     .string()
     .default(
       'warm watercolor and ink storybook illustration, clean white background, whimsical fantasy, crisp delicate dark brown ink linework'
     ),
   active_heroes: stringArraySchema,
+  tutorial_completed_steps: stringArraySchema,
 });
 
 export type CampaignConfig = z.infer<typeof CampaignConfigSchema>;
+
+export interface WorldCounts {
+  heroes: number;
+  npcs: number;
+  creatures: number;
+  items: number;
+  sessions: number;
+  maps: number;
+  rules: number;
+}
+
+export interface WorldSummary {
+  id: string;
+  title: string;
+  description: string;
+  kind: WorldKind;
+  accent: WorldAccent;
+  seedTemplate: string;
+  isDefault: boolean;
+  counts: WorldCounts;
+  updatedAt: string;
+}
+
+export interface WorldTemplateMeta {
+  id: WorldTemplateId;
+  label: string;
+  shortDescription: string;
+  defaultKind: WorldKind;
+  defaultAccent: WorldAccent;
+  defaultTitle: string;
+  defaultDescription: string;
+}
 
 export const HeroCreatureFrontmatterSchema = z.object({
   name: z.string().default('Naamloos'),
@@ -189,6 +247,7 @@ export interface CampaignDoc {
 }
 
 export interface CampaignIndex {
+  worldId: string;
   config: CampaignConfig;
   docs: CampaignDoc[];
   byCategory: Record<DocCategory, CampaignDoc[]>;

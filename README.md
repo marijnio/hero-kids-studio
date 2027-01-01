@@ -2,9 +2,8 @@
 
 A local-first Markdown, map, and print studio for **Hero Kids** campaigns (Dutch ruleset), built with Next.js 16.
 
-- Stores all campaign data (Markdown docs, YAML maps, config, and artwork) in `./campaign` (auto-seeded on first launch).
-- Optional AI writing & illustration support via OpenAI or Google Gemini (works completely offline without API keys).
-- Built-in Dutch rules reference, interactive map pinboard, recap parser, and print-ready cards & standees.
+- **Multi-World Studio**: Supports multiple independent worlds (campaigns, resettable sandboxes, and a turnkey Dutch *Kelder Vol Ratten* tutorial world) stored under `./campaign/worlds/<slug>/` with a studio registry at `./campaign/studio.yaml`. Existing flat `./campaign/` folders are automatically and losslessly migrated on first startup.
+- Includes full world cloning, cross-world entity/map copying (with artwork & child battlemaps), optional AI writing & illustration support via OpenAI or Google Gemini (works completely offline without API keys), Dutch rules reference, interactive map pinboard, recap parser, and print-ready cards & standees.
 - Docker-ready with optional passphrase authentication (`STUDIO_PASSWORD`) for self-hosting behind a reverse proxy or Cloudflare Tunnel.
 
 ## Local Development

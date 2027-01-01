@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { getAssetFilePath, slugify } from '@/lib/campaign/paths';
-import { ensureCampaignSeeded } from '@/lib/campaign/seed';
+import { getWorldAssetFilePath, slugify } from '@/lib/campaign/paths';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,7 +17,7 @@ const ALLOWED_MIME: Record<string, string> = {
 
 export async function POST(request: Request) {
   try {
-    await ensureCampaignSeeded();
+    const worldId = await resolveRequestWorldId(request);
     const formData = await request.formData();
     const file = formData.get('file');
     const preferredSlug = formData.get('slug');
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         ? slugify(preferredSlug)
         : slugify(path.basename(file.name, path.extname(file.name)));
     const fileName = `${baseName}${ext}`;
-    const targetPath = getAssetFilePath(fileName);
+    const targetPath = getWorldAssetFilePath(worldId, fileName);
     await fs.mkdir(path.dirname(targetPath), { recursive: true });
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -52,7 +52,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       filename: fileName,
-      url: `/api/assets/${fileName}`,
+      url: `/api/worlds/${encodeURIComponent(worldId)}/assets/${fileName}`,
+      diskUrl: `/api/assets/${fileName}`,
     });
   } catch (err) {
     return NextResponse.json(

@@ -6,6 +6,7 @@ import {
   BookOpen,
   Box,
   Check,
+  Copy,
   Plus,
   Printer,
   Search,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { CATEGORY_LABELS, CATEGORY_SINGULAR, type EntityCategory } from '@/lib/campaign/paths';
 import { useCampaign } from './CampaignProvider';
+import { CopyToWorldModal } from './CopyToWorldModal';
 import { DicePoolStrip } from './DicePoolStrip';
 import { ImageLightbox } from './ImageLightbox';
 import { TemplateLibraryModal } from './TemplateLibraryModal';
@@ -42,12 +44,43 @@ const ITEM_KIND_LABEL: Record<string, string> = {
 };
 
 export function VaultClient({ category }: { category: EntityCategory }) {
-  const { index, loading, openCreateModal } = useCampaign();
+  const { index, activeWorldId, loading, openCreateModal } = useCampaign();
+  const scopeKey = `${activeWorldId ?? ''}|${category}`;
   const [search, setSearch] = useState('');
-  const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [tagState, setTagState] = useState<{ scope: string; tag: string | null }>({
+    scope: scopeKey,
+    tag: null,
+  });
   const [miniFilter, setMiniFilter] = useState<'all' | 'has' | 'missing'>('all');
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selectedState, setSelectedState] = useState<{ scope: string; slugs: string[] }>({
+    scope: scopeKey,
+    slugs: [],
+  });
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [copyModalOpen, setCopyModalOpen] = useState(false);
+
+  const activeTag = tagState.scope === scopeKey ? tagState.tag : null;
+  const setActiveTag = (
+    next: string | null | ((prev: string | null) => string | null)
+  ) => {
+    setTagState((prev) => {
+      const current = prev.scope === scopeKey ? prev.tag : null;
+      return {
+        scope: scopeKey,
+        tag: typeof next === 'function' ? next(current) : next,
+      };
+    });
+  };
+  const selected = selectedState.scope === scopeKey ? selectedState.slugs : [];
+  const setSelected = (next: string[] | ((prev: string[]) => string[])) => {
+    setSelectedState((prev) => {
+      const current = prev.scope === scopeKey ? prev.slugs : [];
+      return {
+        scope: scopeKey,
+        slugs: typeof next === 'function' ? next(current) : next,
+      };
+    });
+  };
   const [lightboxDoc, setLightboxDoc] = useState<{
     src: string;
     alt: string;
@@ -112,7 +145,7 @@ export function VaultClient({ category }: { category: EntityCategory }) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-xs font-bold uppercase tracking-widest text-amber-brand">
-            Visuele Kluis · ./campaign/entities/{category}/
+            Visuele Kluis · ./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}entities/{category}/
           </div>
           <h1 className="font-display text-3xl font-semibold text-ink flex items-center gap-2.5 mt-0.5">
             <HeaderIcon className="w-7 h-7 text-amber-brand" />
@@ -432,6 +465,13 @@ export function VaultClient({ category }: { category: EntityCategory }) {
           )}
           <button
             type="button"
+            onClick={() => setCopyModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-brand px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+          >
+            <Copy className="w-3.5 h-3.5" /> Kopieer naar wereld
+          </button>
+          <button
+            type="button"
             onClick={() => setSelected([])}
             className="text-xs text-white/75 hover:text-white px-2 py-1"
           >
@@ -458,6 +498,19 @@ export function VaultClient({ category }: { category: EntityCategory }) {
           onClose={() => setLightboxDoc(null)}
         />
       )}
+      <CopyToWorldModal
+        open={copyModalOpen}
+        items={selected.map((selSlug) => {
+          const found = docs.find((d) => d.slug === selSlug);
+          return {
+            itemType: 'doc' as const,
+            category,
+            slug: selSlug,
+            title: found?.displayTitle || selSlug,
+          };
+        })}
+        onClose={() => setCopyModalOpen(false)}
+      />
     </div>
   );
 }

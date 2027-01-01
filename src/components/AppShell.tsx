@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Compass,
   Feather,
+  Globe,
   HelpCircle,
   LogOut,
   Map as MapIcon,
@@ -27,13 +28,15 @@ import {
 import { CATEGORY_LABELS } from '@/lib/campaign/paths';
 import { useCampaign } from './CampaignProvider';
 import { CreateDocModal } from './CreateDocModal';
+import { CreateWorldModal } from './CreateWorldModal';
 import { QuickRulesDrawer } from './QuickRulesDrawer';
+import { WorldSwitcher } from './WorldSwitcher';
 
 interface NavItem {
   label: string;
   href: string;
   Icon: React.ComponentType<{ className?: string }>;
-  countKey?: 'rules' | 'sessions' | 'heroes' | 'npcs' | 'creatures' | 'items' | 'maps';
+  countKey?: 'rules' | 'sessions' | 'heroes' | 'npcs' | 'creatures' | 'items' | 'maps' | 'worlds';
   matchPrefix?: string;
 }
 
@@ -42,6 +45,7 @@ const NAV_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
     heading: 'Studio',
     items: [
       { label: 'Dashboard', href: '/', Icon: Compass },
+      { label: 'Werelden', href: '/worlds', Icon: Globe, countKey: 'worlds', matchPrefix: '/worlds' },
       { label: 'Spelregels', href: '/rules', Icon: BookOpen, countKey: 'rules', matchPrefix: '/rules' },
       { label: 'Sessies', href: '/sessions', Icon: Calendar, countKey: 'sessions', matchPrefix: '/sessions' },
     ],
@@ -69,7 +73,7 @@ const NAV_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { index, aiStatus, authEnabled } = useCampaign();
+  const { index, worlds, aiStatus, authEnabled } = useCampaign();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -100,7 +104,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const getCount = (key?: NavItem['countKey']) => {
-    if (!index || !key) return null;
+    if (!key) return null;
+    if (key === 'worlds') return worlds.length;
+    if (!index) return null;
     if (key === 'maps') return index.maps.length;
     return index.byCategory[key]?.length ?? 0;
   };
@@ -139,7 +145,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (item: NavItem) => {
     if (item.href === '/') return pathname === '/';
     if (pathname.startsWith(item.matchPrefix || item.href)) return true;
-    if (item.countKey && item.countKey !== 'maps' && pathname.startsWith(`/editor/${item.countKey}/`)) {
+    if (item.countKey && item.countKey !== 'maps' && item.countKey !== 'worlds' && pathname.startsWith(`/editor/${item.countKey}/`)) {
       return true;
     }
     return false;
@@ -203,8 +209,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
+      {/* World Switcher */}
+      <div className={`px-3 pt-3 ${collapsed && !isMobile ? 'flex justify-center' : ''}`}>
+        <WorldSwitcher
+          collapsed={collapsed && !isMobile}
+          onNavigate={() => setMobileOpen(false)}
+        />
+      </div>
+
       {/* Quick Search & Rules Drawer triggers */}
-      <div className={`px-3 pt-3 space-y-1.5 ${collapsed && !isMobile ? 'flex flex-col items-center' : ''}`}>
+      <div className={`px-3 pt-2 space-y-1.5 ${collapsed && !isMobile ? 'flex flex-col items-center' : ''}`}>
         <button
           type="button"
           onClick={() => {
@@ -354,17 +368,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Header */}
       <div className="no-print print:hidden md:hidden fixed top-0 inset-x-0 z-30 h-14 bg-linen/95 backdrop-blur border-b border-sand flex items-center justify-between px-3">
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className="rounded-lg p-2 text-ink hover:bg-sand/50"
-          aria-label="Open navigatie"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-        <Link href="/" className="font-display text-base font-semibold text-ink">
-          Hero Kids Studio
-        </Link>
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="rounded-lg p-2 text-ink hover:bg-sand/50 shrink-0"
+            aria-label="Open navigatie"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <WorldSwitcher compact />
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -403,6 +417,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Create Document Modal */}
       <CreateDocModal />
+
+      {/* Create World Modal */}
+      <CreateWorldModal />
 
       {/* Global Quick Rules Drawer */}
       <QuickRulesDrawer

@@ -6,14 +6,15 @@ import { dump as yamlDump, load as yamlLoad } from 'js-yaml';
 import {
   CATEGORY_DIRS,
   DOC_CATEGORIES,
-  getDocFilePath,
-  getMapFilePath,
-  resolveCampaignPath,
+  getWorldDocFilePath,
+  getWorldMapFilePath,
+  normalizeAssetUrlForDisk,
+  resolveWorldPath,
   slugify,
   toPosixRelative,
+  toWorldAssetUrl,
   type DocCategory,
 } from './paths';
-import { ensureCampaignSeeded } from './seed';
 import {
   CampaignConfigSchema,
   MapDocumentSchema,
@@ -30,9 +31,45 @@ import {
   type MapKind,
 } from './types';
 import { extractWikiLinks, resolveWikiLink } from './wikilinks';
+import { resolveWorldId } from './worlds';
 
 function isNodeErrno(err: unknown, code: string): boolean {
   return Boolean(err && typeof err === 'object' && 'code' in err && err.code === code);
+}
+
+function projectDocAssets(
+  frontmatter: Record<string, unknown>,
+  worldId: string
+): Record<string, unknown> {
+  if (typeof frontmatter.image === 'string' && frontmatter.image.trim()) {
+    return {
+      ...frontmatter,
+      image: toWorldAssetUrl(frontmatter.image, worldId),
+    };
+  }
+  return frontmatter;
+}
+
+function normalizeDocAssetsForDisk(
+  frontmatter: Record<string, unknown>
+): Record<string, unknown> {
+  if (typeof frontmatter.image === 'string' && frontmatter.image.trim()) {
+    return {
+      ...frontmatter,
+      image: normalizeAssetUrlForDisk(frontmatter.image),
+    };
+  }
+  return frontmatter;
+}
+
+function projectMapAssets(map: MapDocument, worldId: string): MapDocument {
+  if (map.image && map.image.trim()) {
+    return {
+      ...map,
+      image: toWorldAssetUrl(map.image, worldId),
+    };
+  }
+  return map;
 }
 
 async function listFilesByExtension(dirPath: string, exts: string[]): Promise<string[]> {
@@ -59,9 +96,9 @@ async function listFilesByExtension(dirPath: string, exts: string[]): Promise<st
   return results.sort();
 }
 
-export async function readConfig(): Promise<CampaignConfig> {
-  await ensureCampaignSeeded();
-  const configPath = resolveCampaignPath('config.yaml');
+export async function readConfig(worldId?: string): Promise<CampaignConfig> {
+  const wid = await resolveWorldId(worldId);
+  const configPath = resolveWorldPath(wid, 'config.yaml');
   try {
     const raw = await fs.readFile(configPath, 'utf-8');
     const parsed = yamlLoad(raw);
@@ -74,18 +111,22 @@ export async function readConfig(): Promise<CampaignConfig> {
   }
 }
 
-export async function writeConfig(input: CampaignConfig): Promise<CampaignConfig> {
-  await ensureCampaignSeeded();
+export async function writeConfig(
+  input: CampaignConfig,
+  worldId?: string
+): Promise<CampaignConfig> {
+  const wid = await resolveWorldId(worldId);
   const validated = CampaignConfigSchema.parse(input);
-  const configPath = resolveCampaignPath('config.yaml');
+  const configPath = resolveWorldPath(wid, 'config.yaml');
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
   const serialized = yamlDump(stripUndefinedDeep(validated), { lineWidth: 100 });
   await fs.writeFile(configPath, serialized, 'utf-8');
   return validated;
 }
 
-export async function listMaps(): Promise<MapDocument[]> {
-  await ensureCampaignSeeded();
-  const mapsDir = resolveCampaignPath(CATEGORY_DIRS.maps);
+export async function listMaps(worldId?: string): Promise<MapDocument[]> {
+  const wid = await resolveWorldId(worldId);
+  const mapsDir = resolveWorldPath(wid, CATEGORY_DIRS.maps);
   const files = await listFilesByExtension(mapsDir, ['.yaml', '.yml']);
   const maps: MapDocument[] = [];
   for (const file of files) {
@@ -94,13 +135,12 @@ export async function listMaps(): Promise<MapDocument[]> {
       const raw = await fs.readFile(file, 'utf-8');
       const parsed = yamlLoad(raw);
       const data = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-      maps.push(
-        MapDocumentSchema.parse({
-          ...data,
-          slug,
-          title: typeof data.title === 'string' && data.title.trim() ? data.title : slug,
-        })
-      );
+      const mapDoc = MapDocumentSchema.parse({
+        ...data,
+        slug,
+        title: typeof data.title === 'string' && data.title.trim() ? data.title : slug,
+      });
+      maps.push(projectMapAssets(mapDoc, wid));
     } catch {
       // Skip malformed YAML without crashing the whole studio
     }
@@ -108,18 +148,19 @@ export async function listMaps(): Promise<MapDocument[]> {
   return maps.sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export async function readMap(slug: string): Promise<MapDocument | null> {
-  await ensureCampaignSeeded();
-  const filePath = getMapFilePath(slug);
+export async function readMap(slug: string, worldId?: string): Promise<MapDocument | null> {
+  const wid = await resolveWorldId(worldId);
+  const filePath = getWorldMapFilePath(wid, slug);
   try {
     const raw = await fs.readFile(filePath, 'utf-8');
     const parsed = yamlLoad(raw);
     const data = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-    return MapDocumentSchema.parse({
+    const mapDoc = MapDocumentSchema.parse({
       ...data,
       slug,
       title: typeof data.title === 'string' && data.title.trim() ? data.title : slug,
     });
+    return projectMapAssets(mapDoc, wid);
   } catch (err) {
     if (isNodeErrno(err, 'ENOENT')) return null;
     throw err;
@@ -140,10 +181,11 @@ export interface CreateMapInput {
 
 export async function saveMap(
   slug: string,
-  payload: Partial<Omit<MapDocument, 'slug'>> & { title: string }
+  payload: Partial<Omit<MapDocument, 'slug'>> & { title: string },
+  worldId?: string
 ): Promise<MapDocument> {
-  await ensureCampaignSeeded();
-  const filePath = getMapFilePath(slug);
+  const wid = await resolveWorldId(worldId);
+  const filePath = getWorldMapFilePath(wid, slug);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const validated = MapDocumentSchema.parse({ ...payload, slug });
   const diskData = {
@@ -153,20 +195,29 @@ export async function saveMap(
     description: validated.description,
     environment: validated.environment,
     parentMapSlug: validated.parentMapSlug,
-    image: validated.image,
+    image: normalizeAssetUrlForDisk(validated.image),
     grid: validated.grid,
     pins: validated.pins,
   };
   await fs.writeFile(filePath, yamlDump(stripUndefinedDeep(diskData), { lineWidth: 100 }), 'utf-8');
-  return validated;
+  return projectMapAssets(
+    {
+      ...validated,
+      image: diskData.image,
+    },
+    wid
+  );
 }
 
-export async function createMap(input: CreateMapInput): Promise<MapDocument> {
-  await ensureCampaignSeeded();
+export async function createMap(
+  input: CreateMapInput,
+  worldId?: string
+): Promise<MapDocument> {
+  const wid = await resolveWorldId(worldId);
   const baseSlug = slugify(input.slug || input.title);
   let slug = baseSlug;
   let counter = 2;
-  while (existsSync(getMapFilePath(slug))) {
+  while (existsSync(getWorldMapFilePath(wid, slug))) {
     slug = `${baseSlug}-${counter++}`;
   }
   const kind: MapKind = input.kind ?? 'overview';
@@ -176,22 +227,26 @@ export async function createMap(input: CreateMapInput): Promise<MapDocument> {
   if (kind === 'battlemap' && gridInput.enabled === undefined) {
     gridInput.enabled = true;
   }
-  return saveMap(slug, {
-    title: input.title,
-    kind,
-    artMode: input.artMode ?? 'color',
-    description: input.description ?? '',
-    environment: input.environment ?? '',
-    parentMapSlug: input.parentMapSlug ?? '',
-    image: input.image ?? '',
-    grid: gridInput as MapGrid,
-    pins: [],
-  });
+  return saveMap(
+    slug,
+    {
+      title: input.title,
+      kind,
+      artMode: input.artMode ?? 'color',
+      description: input.description ?? '',
+      environment: input.environment ?? '',
+      parentMapSlug: input.parentMapSlug ?? '',
+      image: input.image ?? '',
+      grid: gridInput as MapGrid,
+      pins: [],
+    },
+    wid
+  );
 }
 
-export async function deleteMap(slug: string): Promise<boolean> {
-  await ensureCampaignSeeded();
-  const filePath = getMapFilePath(slug);
+export async function deleteMap(slug: string, worldId?: string): Promise<boolean> {
+  const wid = await resolveWorldId(worldId);
+  const filePath = getWorldMapFilePath(wid, slug);
   try {
     await fs.unlink(filePath);
     return true;
@@ -201,8 +256,11 @@ export async function deleteMap(slug: string): Promise<boolean> {
   }
 }
 
-async function scanCategoryDocs(category: DocCategory): Promise<CampaignDoc[]> {
-  const dirPath = resolveCampaignPath(CATEGORY_DIRS[category]);
+async function scanCategoryDocs(
+  category: DocCategory,
+  worldId: string
+): Promise<CampaignDoc[]> {
+  const dirPath = resolveWorldPath(worldId, CATEGORY_DIRS[category]);
   const files = await listFilesByExtension(dirPath, ['.md']);
   const docs: CampaignDoc[] = [];
 
@@ -218,14 +276,17 @@ async function scanCategoryDocs(category: DocCategory): Promise<CampaignDoc[]> {
       .split('-')
       .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : part))
       .join(' ');
-    const frontmatter = normalizeFrontmatter(category, rawFm, fallbackTitle);
+    const frontmatter = projectDocAssets(
+      normalizeFrontmatter(category, rawFm, fallbackTitle),
+      worldId
+    );
     const displayTitle = getDisplayTitle(category, frontmatter, slug);
     const outgoingLinks = extractWikiLinks(parsed.content).map((m) => m.target);
 
     docs.push({
       slug,
       category,
-      relativePath: toPosixRelative(file),
+      relativePath: toPosixRelative(file, worldId),
       displayTitle,
       frontmatter,
       content: parsed.content,
@@ -250,12 +311,12 @@ function sortCategoryDocs(category: DocCategory, docs: CampaignDoc[]): CampaignD
   return [...docs].sort((a, b) => a.displayTitle.localeCompare(b.displayTitle));
 }
 
-export async function getCampaignIndex(): Promise<CampaignIndex> {
-  await ensureCampaignSeeded();
+export async function getCampaignIndex(worldId?: string): Promise<CampaignIndex> {
+  const wid = await resolveWorldId(worldId);
   const [config, maps, ...categoryLists] = await Promise.all([
-    readConfig(),
-    listMaps(),
-    ...DOC_CATEGORIES.map((cat) => scanCategoryDocs(cat)),
+    readConfig(wid),
+    listMaps(wid),
+    ...DOC_CATEGORIES.map((cat) => scanCategoryDocs(cat, wid)),
   ]);
 
   const byCategory = {} as Record<DocCategory, CampaignDoc[]>;
@@ -293,7 +354,6 @@ export async function getCampaignIndex(): Promise<CampaignIndex> {
   };
 
   for (const sourceDoc of docs) {
-    // 1. Markdown [[wiki-links]]
     for (const rawTarget of sourceDoc.outgoingLinks) {
       const resolved = resolveWikiLink(rawTarget, docs, maps);
       if (resolved?.kind === 'doc') {
@@ -309,8 +369,10 @@ export async function getCampaignIndex(): Promise<CampaignIndex> {
       }
     }
 
-    // 2. Session featured_entities
-    if (sourceDoc.category === 'sessions' && Array.isArray(sourceDoc.frontmatter.featured_entities)) {
+    if (
+      sourceDoc.category === 'sessions' &&
+      Array.isArray(sourceDoc.frontmatter.featured_entities)
+    ) {
       for (const slugOrName of sourceDoc.frontmatter.featured_entities) {
         if (typeof slugOrName !== 'string') continue;
         const resolved = resolveWikiLink(slugOrName, docs, maps);
@@ -329,7 +391,6 @@ export async function getCampaignIndex(): Promise<CampaignIndex> {
     }
   }
 
-  // 3. Map pin links
   for (const map of maps) {
     for (const pin of map.pins) {
       if (!pin.linkedEntitySlug) continue;
@@ -362,6 +423,7 @@ export async function getCampaignIndex(): Promise<CampaignIndex> {
   }
 
   return {
+    worldId: wid,
     config,
     docs,
     byCategory,
@@ -372,34 +434,39 @@ export async function getCampaignIndex(): Promise<CampaignIndex> {
 
 export async function readDoc(
   category: DocCategory,
-  slug: string
+  slug: string,
+  worldId?: string
 ): Promise<CampaignDoc | null> {
-  const index = await getCampaignIndex();
+  const index = await getCampaignIndex(worldId);
   const cleanSlug = slug.replace(/\.md$/i, '');
-  return (
-    index.byCategory[category].find((d) => d.slug === cleanSlug) ?? null
-  );
+  return index.byCategory[category].find((d) => d.slug === cleanSlug) ?? null;
 }
 
 export async function saveDoc(
   category: DocCategory,
   slug: string,
   frontmatterInput: Record<string, unknown>,
-  content: string
+  content: string,
+  worldId?: string
 ): Promise<CampaignDoc> {
-  await ensureCampaignSeeded();
+  const wid = await resolveWorldId(worldId);
   const cleanSlug = slug.replace(/\.md$/i, '');
-  const filePath = getDocFilePath(category, cleanSlug);
+  const filePath = getWorldDocFilePath(wid, category, cleanSlug);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const fallbackTitle = cleanSlug
     .split('-')
     .map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p))
     .join(' ');
-  const normalized = normalizeFrontmatter(category, frontmatterInput, fallbackTitle);
+  const normalized = normalizeDocAssetsForDisk(
+    normalizeFrontmatter(category, frontmatterInput, fallbackTitle)
+  );
   const cleanData = stripUndefinedDeep(normalized);
-  const serialized = matter.stringify(content.endsWith('\n') ? content : `${content}\n`, cleanData);
+  const serialized = matter.stringify(
+    content.endsWith('\n') ? content : `${content}\n`,
+    cleanData
+  );
   await fs.writeFile(filePath, serialized, 'utf-8');
-  const updated = await readDoc(category, cleanSlug);
+  const updated = await readDoc(category, cleanSlug, wid);
   if (!updated) {
     throw new Error(`Failed to reload saved document ${category}/${cleanSlug}`);
   }
@@ -411,36 +478,43 @@ export async function createDoc(
   title: string,
   frontmatterInput: Record<string, unknown>,
   content: string,
-  preferredSlug?: string
+  preferredSlug?: string,
+  worldId?: string
 ): Promise<CampaignDoc> {
-  await ensureCampaignSeeded();
+  const wid = await resolveWorldId(worldId);
   const baseSlug = slugify(preferredSlug || title);
   let slug = baseSlug;
   let counter = 2;
-  while (existsSync(getDocFilePath(category, slug))) {
+  while (existsSync(getWorldDocFilePath(wid, category, slug))) {
     slug = `${baseSlug}-${counter++}`;
   }
-  return saveDoc(category, slug, frontmatterInput, content);
+  return saveDoc(category, slug, frontmatterInput, content, wid);
 }
 
 export async function appendToDoc(
   category: DocCategory,
   slug: string,
-  markdownToAppend: string
+  markdownToAppend: string,
+  worldId?: string
 ): Promise<CampaignDoc | null> {
-  const existing = await readDoc(category, slug);
+  const wid = await resolveWorldId(worldId);
+  const existing = await readDoc(category, slug, wid);
   if (!existing) return null;
   const trimmedExisting = existing.content.trimEnd();
   const trimmedAddition = markdownToAppend.trim();
   const combined = trimmedExisting
     ? `${trimmedExisting}\n\n${trimmedAddition}\n`
     : `${trimmedAddition}\n`;
-  return saveDoc(category, existing.slug, existing.frontmatter, combined);
+  return saveDoc(category, existing.slug, existing.frontmatter, combined, wid);
 }
 
-export async function deleteDoc(category: DocCategory, slug: string): Promise<boolean> {
-  await ensureCampaignSeeded();
-  const filePath = getDocFilePath(category, slug);
+export async function deleteDoc(
+  category: DocCategory,
+  slug: string,
+  worldId?: string
+): Promise<boolean> {
+  const wid = await resolveWorldId(worldId);
+  const filePath = getWorldDocFilePath(wid, category, slug);
   try {
     await fs.unlink(filePath);
     return true;

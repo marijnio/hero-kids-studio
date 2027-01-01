@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, ImagePlus, Loader2, Sparkles, Upload, X, Settings } from 'lucide-react';
+import { worldFetch } from '@/lib/world-fetch';
 import { useCampaign } from './CampaignProvider';
 
 interface EntityArtActionsProps {
@@ -40,7 +41,7 @@ export function EntityArtActions({
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      const res = await fetch('/api/ai/generate-art', {
+      const res = await worldFetch('/api/ai/generate-art', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -76,7 +77,7 @@ export function EntityArtActions({
 
       onImageUpdated(data.rawImageUrl);
       await refresh();
-      showToast('Illustratie opgeslagen in ./campaign/assets/');
+      showToast('Illustratie opgeslagen in de actieve wereld');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Netwerkfout.', 'error');
     } finally {
@@ -92,7 +93,7 @@ export function EntityArtActions({
       const formData = new FormData();
       formData.append('file', file);
       formData.append('slug', slug);
-      const res = await fetch('/api/assets/upload', {
+      const res = await worldFetch('/api/assets/upload', {
         method: 'POST',
         body: formData,
       });
@@ -148,7 +149,7 @@ export function EntityArtActions({
           className={`inline-flex items-center gap-1.5 rounded-lg border border-sand bg-cream text-ink font-medium hover:bg-linen transition-colors disabled:opacity-60 ${
             compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-1.5 text-xs'
           }`}
-          title="Upload een eigen afbeelding naar ./campaign/assets/"
+          title="Upload een eigen afbeelding naar de actieve wereld"
         >
           {uploading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />

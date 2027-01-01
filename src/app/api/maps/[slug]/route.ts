@@ -8,6 +8,7 @@ import {
   MapPinSchema,
 } from '@/lib/campaign/types';
 import { PathSecurityError } from '@/lib/campaign/paths';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -25,12 +26,13 @@ const UpdateMapSchema = z.object({
 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
   try {
-    const map = await readMap(slug);
+    const worldId = await resolveRequestWorldId(request);
+    const map = await readMap(slug, worldId);
     if (!map) {
       return NextResponse.json({ error: 'Map not found.' }, { status: 404 });
     }
@@ -52,6 +54,7 @@ export async function PUT(
 ) {
   const { slug } = await context.params;
   try {
+    const worldId = await resolveRequestWorldId(request);
     const body = await request.json();
     const parsed = UpdateMapSchema.safeParse(body);
     if (!parsed.success) {
@@ -60,7 +63,7 @@ export async function PUT(
         { status: 400 }
       );
     }
-    const map = await saveMap(slug, parsed.data);
+    const map = await saveMap(slug, parsed.data, worldId);
     return NextResponse.json({ map });
   } catch (err) {
     if (err instanceof PathSecurityError) {
@@ -74,12 +77,13 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
   try {
-    const deleted = await deleteMap(slug);
+    const worldId = await resolveRequestWorldId(request);
+    const deleted = await deleteMap(slug, worldId);
     if (!deleted) {
       return NextResponse.json({ error: 'Map not found.' }, { status: 404 });
     }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isValidCategory, PathSecurityError } from '@/lib/campaign/paths';
 import { appendToDoc, deleteDoc, readDoc, saveDoc } from '@/lib/campaign/store';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -19,7 +20,7 @@ const UpdateDocSchema = z.union([
 ]);
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ category: string; slug: string }> }
 ) {
   const { category, slug } = await context.params;
@@ -27,7 +28,8 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid category.' }, { status: 400 });
   }
   try {
-    const doc = await readDoc(category, slug);
+    const worldId = await resolveRequestWorldId(request);
+    const doc = await readDoc(category, slug, worldId);
     if (!doc) {
       return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
     }
@@ -52,6 +54,7 @@ export async function PUT(
     return NextResponse.json({ error: 'Invalid category.' }, { status: 400 });
   }
   try {
+    const worldId = await resolveRequestWorldId(request);
     const body = await request.json();
     const parsed = UpdateDocSchema.safeParse(body);
     if (!parsed.success) {
@@ -61,7 +64,12 @@ export async function PUT(
       );
     }
     if (parsed.data.mode === 'append') {
-      const updated = await appendToDoc(category, slug, parsed.data.appendMarkdown);
+      const updated = await appendToDoc(
+        category,
+        slug,
+        parsed.data.appendMarkdown,
+        worldId
+      );
       if (!updated) {
         return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
       }
@@ -71,7 +79,8 @@ export async function PUT(
       category,
       slug,
       parsed.data.frontmatter,
-      parsed.data.content
+      parsed.data.content,
+      worldId
     );
     return NextResponse.json({ doc: updated });
   } catch (err) {
@@ -86,7 +95,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ category: string; slug: string }> }
 ) {
   const { category, slug } = await context.params;
@@ -94,7 +103,8 @@ export async function DELETE(
     return NextResponse.json({ error: 'Invalid category.' }, { status: 400 });
   }
   try {
-    const deleted = await deleteDoc(category, slug);
+    const worldId = await resolveRequestWorldId(request);
+    const deleted = await deleteDoc(category, slug, worldId);
     if (!deleted) {
       return NextResponse.json({ error: 'Document not found.' }, { status: 404 });
     }

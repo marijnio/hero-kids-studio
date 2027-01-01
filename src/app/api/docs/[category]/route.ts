@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isValidCategory, PathSecurityError } from '@/lib/campaign/paths';
 import { createDoc, getCampaignIndex } from '@/lib/campaign/store';
 import { createDefaultFrontmatter } from '@/lib/campaign/types';
+import { resolveRequestWorldId } from '@/lib/campaign/worlds';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,7 +16,7 @@ const CreateDocSchema = z.object({
 });
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ category: string }> }
 ) {
   const { category } = await context.params;
@@ -23,7 +24,8 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid category.' }, { status: 400 });
   }
   try {
-    const index = await getCampaignIndex();
+    const worldId = await resolveRequestWorldId(request);
+    const index = await getCampaignIndex(worldId);
     return NextResponse.json({ docs: index.byCategory[category] });
   } catch (err) {
     return NextResponse.json(
@@ -42,6 +44,7 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid category.' }, { status: 400 });
   }
   try {
+    const worldId = await resolveRequestWorldId(request);
     const body = await request.json();
     const parsed = CreateDocSchema.safeParse(body);
     if (!parsed.success) {
@@ -51,7 +54,7 @@ export async function POST(
       );
     }
 
-    const index = await getCampaignIndex();
+    const index = await getCampaignIndex(worldId);
     const extraDefaults: Record<string, unknown> = {};
     if (category === 'sessions' && parsed.data.frontmatter?.session_number === undefined) {
       const maxNum = index.byCategory.sessions.reduce(
@@ -76,7 +79,8 @@ export async function POST(
       parsed.data.title,
       frontmatter,
       defaultBody,
-      parsed.data.slug
+      parsed.data.slug,
+      worldId
     );
     return NextResponse.json({ doc }, { status: 201 });
   } catch (err) {

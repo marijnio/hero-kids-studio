@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Compass,
+  Copy,
   Crosshair,
   ExternalLink,
   Eye,
@@ -38,8 +39,10 @@ import {
   formatCm,
   percentToCell,
 } from '@/lib/maps/grid';
+import { worldFetch } from '@/lib/world-fetch';
 import { BattlemapGridOverlay } from './BattlemapGridOverlay';
 import { useCampaign } from './CampaignProvider';
+import { CopyToWorldModal } from './CopyToWorldModal';
 import { EntityArtActions } from './EntityArtActions';
 
 type SidebarTab = 'pins' | 'grid' | 'ai';
@@ -53,7 +56,7 @@ const GRID_COLOR_SWATCHES = [
 
 export function MapPinboardClient({ slug }: { slug: string }) {
   const router = useRouter();
-  const { index, refresh, showToast } = useCampaign();
+  const { index, activeWorldId, refresh, showToast } = useCampaign();
 
   const [map, setMap] = useState<MapDocument | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,11 +73,12 @@ export function MapPinboardClient({ slug }: { slug: string }) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [creatingChildMap, setCreatingChildMap] = useState(false);
+  const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [imageCacheBust, setImageCacheBust] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/maps/${slug}`, { cache: 'no-store' })
+    worldFetch(`/api/maps/${slug}`, { cache: 'no-store' })
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Plattegrond niet gevonden.');
@@ -98,14 +102,14 @@ export function MapPinboardClient({ slug }: { slug: string }) {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, activeWorldId]);
 
   const handleSave = async (overrideMap?: MapDocument) => {
     const target = overrideMap ?? map;
     if (!target) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/maps/${slug}`, {
+      const res = await worldFetch(`/api/maps/${slug}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -136,7 +140,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
   const handleDeleteMap = async () => {
     if (!confirm(`Plattegrond "${map?.title}" verwijderen?`)) return;
     try {
-      const res = await fetch(`/api/maps/${slug}`, { method: 'DELETE' });
+      const res = await worldFetch(`/api/maps/${slug}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Verwijderen mislukt.');
       await refresh();
       showToast(`Plattegrond ${slug}.yaml verwijderd`, 'info');
@@ -228,7 +232,7 @@ export function MapPinboardClient({ slug }: { slug: string }) {
     if (!map) return;
     setCreatingChildMap(true);
     try {
-      const res = await fetch('/api/maps', {
+      const res = await worldFetch('/api/maps', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -379,12 +383,21 @@ export function MapPinboardClient({ slug }: { slug: string }) {
               )}
             </div>
             <div className="text-[11px] font-mono text-ink-soft">
-              ./campaign/maps/{slug}.yaml · {map.pins.length} pinnen
+              ./campaign/{activeWorldId ? `worlds/${activeWorldId}/` : ''}maps/{slug}.yaml · {map.pins.length} pinnen
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setCopyModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:bg-linen"
+            title="Kopieer deze plattegrond naar een andere wereld"
+          >
+            <Copy className="w-3.5 h-3.5" /> Kopieer
+          </button>
+
           <button
             type="button"
             onClick={() => setShowPins((v) => !v)}
@@ -1330,6 +1343,18 @@ export function MapPinboardClient({ slug }: { slug: string }) {
           )}
         </aside>
       </div>
+      <CopyToWorldModal
+        open={copyModalOpen}
+        items={[
+          {
+            itemType: 'map',
+            slug: map.slug,
+            title: map.title,
+            hasChildMaps: (index?.maps ?? []).some((m) => m.parentMapSlug === map.slug),
+          },
+        ]}
+        onClose={() => setCopyModalOpen(false)}
+      />
     </div>
   );
 }
