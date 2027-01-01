@@ -13,10 +13,12 @@ import {
   Skull,
   Sparkles,
   UserRound,
+  ZoomIn,
 } from 'lucide-react';
 import { CATEGORY_LABELS, CATEGORY_SINGULAR, type EntityCategory } from '@/lib/campaign/paths';
 import { useCampaign } from './CampaignProvider';
 import { DicePoolStrip } from './DicePoolStrip';
+import { ImageLightbox } from './ImageLightbox';
 import { TemplateLibraryModal } from './TemplateLibraryModal';
 
 const CATEGORY_DESCRIPTIONS: Record<EntityCategory, string> = {
@@ -46,6 +48,13 @@ export function VaultClient({ category }: { category: EntityCategory }) {
   const [miniFilter, setMiniFilter] = useState<'all' | 'has' | 'missing'>('all');
   const [selected, setSelected] = useState<string[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [lightboxDoc, setLightboxDoc] = useState<{
+    src: string;
+    alt: string;
+    title: string;
+    subtitle: string;
+    editHref: string;
+  } | null>(null);
 
   const docs = useMemo(() => index?.byCategory[category] ?? [], [index, category]);
   const supportsMinis = category !== 'items';
@@ -267,20 +276,42 @@ export function VaultClient({ category }: { category: EntityCategory }) {
                     </span>
                   )}
 
-                  <Link href={`/editor/${category}/${doc.slug}`} className="h-full w-full flex items-center justify-center">
-                    {img ? (
+                  {img ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxDoc({
+                          src: img,
+                          alt: doc.displayTitle,
+                          title: doc.displayTitle,
+                          subtitle: CATEGORY_SINGULAR[category],
+                          editHref: `/editor/${category}/${doc.slug}`,
+                        })
+                      }
+                      aria-label={`Bekijk afbeelding van ${doc.displayTitle} groter`}
+                      className="relative h-full w-full flex items-center justify-center cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-brand/50 rounded-lg"
+                    >
                       <img
                         src={img}
                         alt={doc.displayTitle}
                         className="max-h-full max-w-full object-contain group-hover:scale-[1.03] transition-transform duration-200"
                       />
-                    ) : (
+                      <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-1 rounded-full bg-ink/75 px-2 py-0.5 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-xs">
+                        <ZoomIn className="w-3 h-3" />
+                        Vergroot
+                      </span>
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/editor/${category}/${doc.slug}`}
+                      className="h-full w-full flex items-center justify-center"
+                    >
                       <div className="flex flex-col items-center gap-1.5 text-ink-soft">
                         <HeaderIcon className="w-10 h-10 opacity-35" />
                         <span className="text-[11px]">Nog geen illustratie</span>
                       </div>
-                    )}
-                  </Link>
+                    </Link>
+                  )}
                 </div>
 
                 {/* Card Body */}
@@ -414,6 +445,17 @@ export function VaultClient({ category }: { category: EntityCategory }) {
           open={libraryOpen}
           mode={category === 'heroes' ? 'heroes' : 'creatures'}
           onClose={() => setLibraryOpen(false)}
+        />
+      )}
+
+      {lightboxDoc && (
+        <ImageLightbox
+          src={lightboxDoc.src}
+          alt={lightboxDoc.alt}
+          title={lightboxDoc.title}
+          subtitle={lightboxDoc.subtitle}
+          editHref={lightboxDoc.editHref}
+          onClose={() => setLightboxDoc(null)}
         />
       )}
     </div>

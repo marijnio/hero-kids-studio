@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Minus, Plus, X, Box, Scale } from 'lucide-react';
-import type { DocCategory } from '@/lib/campaign/paths';
+import { ChevronDown, ChevronUp, Minus, Plus, X, Box, Scale, ZoomIn } from 'lucide-react';
+import { CATEGORY_SINGULAR, type DocCategory } from '@/lib/campaign/paths';
 import { calculateHeroDiceBudget, type CampaignDoc } from '@/lib/campaign/types';
 import {
   OFFICIAL_INVENTORY,
@@ -10,6 +10,7 @@ import {
   OFFICIAL_SPECIAL_TRAITS,
 } from '@/lib/rules/hero-kids-nl';
 import { EntityArtActions } from './EntityArtActions';
+import { ImageLightbox } from './ImageLightbox';
 
 interface FrontmatterPanelProps {
   category: DocCategory;
@@ -67,6 +68,7 @@ export function FrontmatterPanel({
 }: FrontmatterPanelProps) {
   const [open, setOpen] = useState(true);
   const [tagInput, setTagInput] = useState('');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const update = (key: string, value: unknown) => {
     onChange({ ...frontmatter, [key]: value });
@@ -155,11 +157,21 @@ export function FrontmatterPanel({
               <div className="flex flex-row md:flex-col items-center gap-3 md:w-36 shrink-0">
                 <div className="h-24 w-24 md:h-32 md:w-32 rounded-xl border border-sand bg-white p-2 flex items-center justify-center overflow-hidden">
                   {imgUrl ? (
-                    <img
-                      src={imgUrl}
-                      alt={String(frontmatter[titleKey] || slug)}
-                      className="max-h-full max-w-full object-contain"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      aria-label={`Bekijk afbeelding van ${String(frontmatter[titleKey] || slug)} groter`}
+                      className="group relative h-full w-full flex items-center justify-center cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-brand/50 rounded-lg"
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={String(frontmatter[titleKey] || slug)}
+                        className="max-h-full max-w-full object-contain group-hover:scale-[1.04] transition-transform duration-200"
+                      />
+                      <span className="pointer-events-none absolute bottom-0.5 right-0.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-ink/75 text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-xs">
+                        <ZoomIn className="w-3.5 h-3.5" />
+                      </span>
+                    </button>
                   ) : (
                     <span className="text-[11px] text-ink-soft text-center">Geen illustratie</span>
                   )}
@@ -607,6 +619,16 @@ export function FrontmatterPanel({
             </div>
           </div>
         </div>
+      )}
+
+      {lightboxOpen && imgUrl && (
+        <ImageLightbox
+          src={imgUrl}
+          alt={String(frontmatter[titleKey] || slug)}
+          title={String(frontmatter[titleKey] || slug)}
+          subtitle={CATEGORY_SINGULAR[category]}
+          onClose={() => setLightboxOpen(false)}
+        />
       )}
     </div>
   );

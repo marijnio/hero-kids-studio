@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -14,12 +14,20 @@ import {
   Skull,
   Sparkles,
   UserRound,
+  ZoomIn,
 } from 'lucide-react';
 import { useCampaign } from './CampaignProvider';
 import { DicePoolStrip } from './DicePoolStrip';
+import { ImageLightbox } from './ImageLightbox';
 
 export function DashboardClient() {
   const { index, loading, error, openCreateModal, aiStatus } = useCampaign();
+  const [lightboxHero, setLightboxHero] = useState<{
+    src: string;
+    alt: string;
+    title: string;
+    editHref: string;
+  } | null>(null);
 
   if (loading && !index) {
     return (
@@ -125,40 +133,60 @@ export function DashboardClient() {
               Actieve Helden
             </span>
             <div className="flex flex-wrap gap-3">
-              {heroRow.map((hero) => (
-                <Link
-                  key={hero.slug}
-                  href={`/editor/heroes/${hero.slug}`}
-                  className="flex items-center gap-3 rounded-2xl border border-sand bg-cream pr-3.5 pl-1.5 py-1.5 hover:border-amber-brand/45 hover:shadow-xs transition-all"
-                >
-                  <div className="h-11 w-11 rounded-xl bg-white border border-sand/70 overflow-hidden shrink-0">
-                    {typeof hero.frontmatter.image === 'string' && hero.frontmatter.image ? (
-                      <img
-                        src={hero.frontmatter.image}
-                        alt={hero.displayTitle}
-                        className="h-full w-full object-contain"
-                      />
+              {heroRow.map((hero) => {
+                const heroImg = typeof hero.frontmatter.image === 'string' ? hero.frontmatter.image : '';
+                return (
+                  <div
+                    key={hero.slug}
+                    className="flex items-center gap-3 rounded-2xl border border-sand bg-cream pr-3.5 pl-1.5 py-1.5 hover:border-amber-brand/45 hover:shadow-xs transition-all"
+                  >
+                    {heroImg ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxHero({
+                            src: heroImg,
+                            alt: hero.displayTitle,
+                            title: hero.displayTitle,
+                            editHref: `/editor/heroes/${hero.slug}`,
+                          })
+                        }
+                        aria-label={`Bekijk afbeelding van ${hero.displayTitle} groter`}
+                        className="group relative h-11 w-11 rounded-xl bg-white border border-sand/70 overflow-hidden shrink-0 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-brand/50"
+                      >
+                        <img
+                          src={heroImg}
+                          alt={hero.displayTitle}
+                          className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-150"
+                        />
+                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink/40 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ZoomIn className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
                     ) : (
-                      <div className="h-full w-full flex items-center justify-center text-ink-soft">
+                      <Link
+                        href={`/editor/heroes/${hero.slug}`}
+                        className="h-11 w-11 rounded-xl bg-white border border-sand/70 overflow-hidden shrink-0 flex items-center justify-center text-ink-soft"
+                      >
                         <Shield className="w-5 h-5" />
-                      </div>
+                      </Link>
                     )}
+                    <Link href={`/editor/heroes/${hero.slug}`} className="space-y-1">
+                      <div className="text-sm font-semibold text-ink leading-none hover:text-amber-deep transition-colors">
+                        {hero.displayTitle}
+                      </div>
+                      <DicePoolStrip
+                        compact
+                        melee={Number(hero.frontmatter.melee)}
+                        ranged={Number(hero.frontmatter.ranged)}
+                        magic={Number(hero.frontmatter.magic)}
+                        armor={Number(hero.frontmatter.armor)}
+                        health={Number(hero.frontmatter.health)}
+                      />
+                    </Link>
                   </div>
-                  <div className="space-y-1">
-                    <div className="text-sm font-semibold text-ink leading-none">
-                      {hero.displayTitle}
-                    </div>
-                    <DicePoolStrip
-                      compact
-                      melee={Number(hero.frontmatter.melee)}
-                      ranged={Number(hero.frontmatter.ranged)}
-                      magic={Number(hero.frontmatter.magic)}
-                      armor={Number(hero.frontmatter.armor)}
-                      health={Number(hero.frontmatter.health)}
-                    />
-                  </div>
-                </Link>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -330,6 +358,17 @@ export function DashboardClient() {
           </Link>
         </div>
       </section>
+
+      {lightboxHero && (
+        <ImageLightbox
+          src={lightboxHero.src}
+          alt={lightboxHero.alt}
+          title={lightboxHero.title}
+          subtitle="Held"
+          editHref={lightboxHero.editHref}
+          onClose={() => setLightboxHero(null)}
+        />
+      )}
     </div>
   );
 }
