@@ -13,9 +13,12 @@ import {
 import {
   appendToDoc,
   createDoc,
+  createMap,
   getCampaignIndex,
   readDoc,
+  readMap,
   saveDoc,
+  saveMap,
   writeConfig,
 } from '../store';
 import { calculateHeroDiceBudget, getHealthBoxLabels } from '../types';
@@ -283,6 +286,101 @@ describe('AI context & graceful degradation without API keys', () => {
     expect(artPrompt).toContain(index.config.art_style_prompt);
     expect(artPrompt).toContain('Moerasgolem');
     expect(artPrompt).not.toContain('[[');
+  });
+
+  it('builds orthographic battlemap prompts without white background and supports B&W mode', async () => {
+    const index = await getCampaignIndex();
+
+    const battlemapColor = composeArtPrompt({
+      artStylePrompt: index.config.art_style_prompt,
+      name: 'Herbergkelder',
+      category: 'maps',
+      description: 'Vaten en kratten bij de trap',
+      isMap: true,
+      mapKind: 'battlemap',
+      artMode: 'color',
+      environment: 'tavern-cellar',
+      gridColumns: 10,
+      gridRows: 7,
+    });
+    expect(battlemapColor).toContain('90-degree straight-down orthographic');
+    expect(battlemapColor).toContain('10 by 7');
+    expect(battlemapColor).toContain('tavern cellar');
+    expect(battlemapColor.toLowerCase()).not.toContain('clean white background');
+    expect(battlemapColor).toContain('Strictly no grid lines');
+
+    const battlemapBw = composeArtPrompt({
+      artStylePrompt: index.config.art_style_prompt,
+      name: 'Kerkerkamer',
+      category: 'maps',
+      description: 'Stenen pilaren',
+      isMap: true,
+      mapKind: 'battlemap',
+      artMode: 'bw',
+      environment: 'dungeon-room',
+      gridColumns: 8,
+      gridRows: 6,
+    });
+    expect(battlemapBw).toContain('black-and-white pen-and-ink');
+    expect(battlemapBw).toContain('ink-friendly');
+
+    const overviewPrompt = composeArtPrompt({
+      artStylePrompt: index.config.art_style_prompt,
+      name: 'De Vallei',
+      category: 'maps',
+      description: 'Rivier en kasteel',
+      isMap: true,
+      mapKind: 'overview',
+    });
+    expect(overviewPrompt).toContain('overview map');
+    expect(overviewPrompt).toContain('Rivier en kasteel');
+  });
+
+  it('loads legacy maps as overview and persists full battlemap metadata', async () => {
+    await getCampaignIndex();
+    const legacy = await readMap('sunken-ruins');
+    expect(legacy?.kind).toBe('overview');
+    expect(legacy?.artMode).toBe('color');
+    expect(legacy?.grid.enabled).toBe(false);
+
+    const created = await createMap({
+      title: 'Kelder vol Ratten',
+      kind: 'battlemap',
+      artMode: 'bw',
+      environment: 'tavern-cellar',
+      description: 'Wijnvaten en trap',
+      parentMapSlug: 'sunken-ruins',
+      grid: { columns: 10, rows: 7, cellSizeMm: 25, showCoordinates: true },
+    });
+    expect(created.grid.enabled).toBe(true);
+    expect(created.artMode).toBe('bw');
+
+    await saveMap(created.slug, {
+      ...created,
+      pins: [
+        {
+          id: 'pin-1',
+          number: 1,
+          xPercent: 25,
+          yPercent: 50,
+          label: 'Rattenhol',
+          notes: '3 reuzenratten',
+          linkedEntitySlug: '',
+          linkedMapSlug: 'sunken-ruins',
+          gridCell: 'C4',
+        },
+      ],
+    });
+
+    const reloaded = await readMap(created.slug);
+    expect(reloaded?.kind).toBe('battlemap');
+    expect(reloaded?.artMode).toBe('bw');
+    expect(reloaded?.environment).toBe('tavern-cellar');
+    expect(reloaded?.parentMapSlug).toBe('sunken-ruins');
+    expect(reloaded?.grid.columns).toBe(10);
+    expect(reloaded?.grid.showCoordinates).toBe(true);
+    expect(reloaded?.pins[0].gridCell).toBe('C4');
+    expect(reloaded?.pins[0].linkedMapSlug).toBe('sunken-ruins');
   });
 
   it('reports unconfigured status and throws AiNotConfiguredError when keys are missing', async () => {

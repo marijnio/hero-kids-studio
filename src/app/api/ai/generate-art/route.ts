@@ -6,6 +6,8 @@ import { AiNotConfiguredError, AiProviderError, generateImage } from '@/lib/ai';
 import { composeArtPrompt } from '@/lib/ai-context';
 import { getAssetFilePath, isValidCategory, slugify } from '@/lib/campaign/paths';
 import { readConfig, readDoc, readMap, saveDoc, saveMap } from '@/lib/campaign/store';
+import { MapArtModeSchema, MapKindSchema } from '@/lib/campaign/types';
+import { chooseImageAspectRatio } from '@/lib/maps/grid';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,6 +19,11 @@ const GenerateArtSchema = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
   customPromptOverride: z.string().optional(),
+  mapKind: MapKindSchema.optional(),
+  artMode: MapArtModeSchema.optional(),
+  environment: z.string().optional(),
+  gridColumns: z.number().int().min(3).max(40).optional(),
+  gridRows: z.number().int().min(3).max(40).optional(),
 });
 
 export async function POST(request: Request) {
@@ -37,11 +44,18 @@ export async function POST(request: Request) {
 
     let entityName = parsed.data.name || slug;
     let description = parsed.data.description || '';
+    const existingMap = isMap ? await readMap(slug) : null;
+
+    const effectiveMapKind = parsed.data.mapKind ?? existingMap?.kind ?? 'overview';
+    const effectiveArtMode = parsed.data.artMode ?? existingMap?.artMode ?? 'color';
+    const effectiveEnvironment = parsed.data.environment ?? existingMap?.environment ?? '';
+    const effectiveGridColumns = parsed.data.gridColumns ?? existingMap?.grid.columns ?? 10;
+    const effectiveGridRows = parsed.data.gridRows ?? existingMap?.grid.rows ?? 7;
 
     if (isMap) {
-      const map = await readMap(slug);
-      if (map) {
-        entityName = parsed.data.name || map.title;
+      if (existingMap) {
+        entityName = parsed.data.name || existingMap.title;
+        description = parsed.data.description ?? existingMap.description ?? '';
       }
     } else if (category && isValidCategory(category)) {
       const doc = await readDoc(category, slug);
@@ -59,11 +73,23 @@ export async function POST(request: Request) {
         category: isMap ? 'maps' : category || 'creatures',
         description,
         isMap,
+        mapKind: effectiveMapKind,
+        artMode: effectiveArtMode,
+        environment: effectiveEnvironment,
+        gridColumns: effectiveGridColumns,
+        gridRows: effectiveGridRows,
       });
+
+    const imageDims = isMap
+      ? effectiveMapKind === 'battlemap'
+        ? chooseImageAspectRatio(effectiveGridColumns, effectiveGridRows)
+        : { size: 'landscape' as const, aspectRatio: '4:3' as const }
+      : { size: 'square' as const, aspectRatio: '1:1' as const };
 
     const imageBuffer = await generateImage({
       prompt: composedPrompt,
-      size: isMap ? 'landscape' : 'square',
+      size: imageDims.size,
+      aspectRatio: imageDims.aspectRatio,
     });
 
     const safeSlug = slugify(slug);
@@ -74,16 +100,19 @@ export async function POST(request: Request) {
 
     const imageUrl = `/api/assets/${filename}`;
 
-    // Update frontmatter or map YAML automatically
-    if (isMap) {
-      const existingMap = await readMap(slug);
-      if (existingMap) {
-        await saveMap(slug, {
-          title: existingMap.title,
-          image: imageUrl,
-          pins: existingMap.pins,
-        });
-      }
+    // Update frontmatter or map YAML automatically without wiping map metadata
+    if (isMap && existingMap) {
+      await saveMap(slug, {
+        title: existingMap.title,
+        kind: existingMap.kind,
+        artMode: existingMap.artMode,
+        description: existingMap.description,
+        environment: existingMap.environment,
+        parentMapSlug: existingMap.parentMapSlug,
+        image: imageUrl,
+        grid: existingMap.grid,
+        pins: existingMap.pins,
+      });
     } else if (category && isValidCategory(category)) {
       const existingDoc = await readDoc(category, slug);
       if (existingDoc) {

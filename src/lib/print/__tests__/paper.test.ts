@@ -23,12 +23,20 @@ describe('print paper configuration', () => {
     });
   });
 
-  it('keeps a4 and letter portrait even when landscape is requested', () => {
+  it('switches a4 and letter to landscape when requested', () => {
     expect(getPrintPageRule('a4', true)).toEqual({
-      size: 'A4 portrait',
+      size: 'A4 landscape',
       margin: '9mm',
     });
     expect(getPrintPageRule('letter', true)).toEqual({
+      size: 'letter landscape',
+      margin: '9mm',
+    });
+    expect(getPrintPageRule('a4', false)).toEqual({
+      size: 'A4 portrait',
+      margin: '9mm',
+    });
+    expect(getPrintPageRule('letter', false)).toEqual({
       size: 'letter portrait',
       margin: '9mm',
     });

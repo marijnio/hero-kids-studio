@@ -24,7 +24,10 @@ import {
   type CampaignConfig,
   type CampaignDoc,
   type CampaignIndex,
+  type MapArtMode,
   type MapDocument,
+  type MapGrid,
+  type MapKind,
 } from './types';
 import { extractWikiLinks, resolveWikiLink } from './wikilinks';
 
@@ -123,9 +126,21 @@ export async function readMap(slug: string): Promise<MapDocument | null> {
   }
 }
 
+export interface CreateMapInput {
+  title: string;
+  image?: string;
+  slug?: string;
+  kind?: MapKind;
+  artMode?: MapArtMode;
+  description?: string;
+  environment?: string;
+  parentMapSlug?: string;
+  grid?: Partial<MapGrid>;
+}
+
 export async function saveMap(
   slug: string,
-  payload: Omit<MapDocument, 'slug'>
+  payload: Partial<Omit<MapDocument, 'slug'>> & { title: string }
 ): Promise<MapDocument> {
   await ensureCampaignSeeded();
   const filePath = getMapFilePath(slug);
@@ -133,26 +148,45 @@ export async function saveMap(
   const validated = MapDocumentSchema.parse({ ...payload, slug });
   const diskData = {
     title: validated.title,
+    kind: validated.kind,
+    artMode: validated.artMode,
+    description: validated.description,
+    environment: validated.environment,
+    parentMapSlug: validated.parentMapSlug,
     image: validated.image,
+    grid: validated.grid,
     pins: validated.pins,
   };
   await fs.writeFile(filePath, yamlDump(stripUndefinedDeep(diskData), { lineWidth: 100 }), 'utf-8');
   return validated;
 }
 
-export async function createMap(
-  title: string,
-  image: string,
-  preferredSlug?: string
-): Promise<MapDocument> {
+export async function createMap(input: CreateMapInput): Promise<MapDocument> {
   await ensureCampaignSeeded();
-  const baseSlug = slugify(preferredSlug || title);
+  const baseSlug = slugify(input.slug || input.title);
   let slug = baseSlug;
   let counter = 2;
   while (existsSync(getMapFilePath(slug))) {
     slug = `${baseSlug}-${counter++}`;
   }
-  return saveMap(slug, { title, image, pins: [] });
+  const kind: MapKind = input.kind ?? 'overview';
+  const gridInput: Partial<MapGrid> = {
+    ...(input.grid ?? {}),
+  };
+  if (kind === 'battlemap' && gridInput.enabled === undefined) {
+    gridInput.enabled = true;
+  }
+  return saveMap(slug, {
+    title: input.title,
+    kind,
+    artMode: input.artMode ?? 'color',
+    description: input.description ?? '',
+    environment: input.environment ?? '',
+    parentMapSlug: input.parentMapSlug ?? '',
+    image: input.image ?? '',
+    grid: gridInput as MapGrid,
+    pins: [],
+  });
 }
 
 export async function deleteMap(slug: string): Promise<boolean> {

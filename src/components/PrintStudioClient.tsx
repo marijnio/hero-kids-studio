@@ -12,7 +12,12 @@ import {
   Scissors,
   Box,
 } from 'lucide-react';
-import type { CampaignIndex } from '@/lib/campaign/types';
+import type { CampaignIndex, MapDocument } from '@/lib/campaign/types';
+import {
+  computePrintTiles,
+  formatCm,
+  type PrintOrientationPreference,
+} from '@/lib/maps/grid';
 import {
   PAPER_CONFIGS,
   PAPER_ORDER,
@@ -23,9 +28,18 @@ import { useCampaign } from './CampaignProvider';
 import { PrintCardsSheet } from './print/PrintCardsSheet';
 import { PrintSessionSheet } from './print/PrintSessionSheet';
 import { PrintStandeesSheet, type StandeeInstance } from './print/PrintStandeesSheet';
-import { PrintMapSheet } from './print/PrintMapSheet';
+import { PrintMapSheet, type MapScaleMode } from './print/PrintMapSheet';
 
 type PrintMode = 'cards' | 'session' | 'standees' | 'map';
+
+function getInitialMapDefaults(map: MapDocument | null) {
+  return {
+    scaleMode: (map?.kind === 'battlemap' ? 'true-scale' : 'fit') as MapScaleMode,
+    printBw: map?.artMode === 'bw',
+    showGrid: map?.grid.enabled ?? false,
+    showCoordinates: map?.grid.showCoordinates ?? false,
+  };
+}
 
 function PrintStudioInner({
   index,
@@ -60,6 +74,12 @@ function PrintStudioInner({
     [printableEntities]
   );
 
+  const initialMap =
+    (initialMode === 'map' && initialSlug
+      ? index.maps.find((m) => m.slug === initialSlug)
+      : index.maps[0]) ?? null;
+  const mapDefaults = getInitialMapDefaults(initialMap);
+
   const [mode, setMode] = useState<PrintMode>(initialMode);
   const [paper, setPaper] = useState<PaperSize>('a4');
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() => {
@@ -84,11 +104,27 @@ function PrintStudioInner({
     if (initialMode === 'session' && initialSlug) return initialSlug;
     return index.byCategory.sessions[0]?.slug ?? '';
   });
-  const [selectedMapSlug, setSelectedMapSlug] = useState<string>(() => {
-    if (initialMode === 'map' && initialSlug) return initialSlug;
-    return index.maps[0]?.slug ?? '';
-  });
+  const [selectedMapSlug, setSelectedMapSlug] = useState<string>(
+    () => initialMap?.slug ?? ''
+  );
   const [mapLayer, setMapLayer] = useState<'player' | 'dm'>(initialLayer);
+  const [mapScaleMode, setMapScaleMode] = useState<MapScaleMode>(mapDefaults.scaleMode);
+  const [mapPrintBw, setMapPrintBw] = useState<boolean>(mapDefaults.printBw);
+  const [mapShowGrid, setMapShowGrid] = useState<boolean>(mapDefaults.showGrid);
+  const [mapShowCoordinates, setMapShowCoordinates] = useState<boolean>(
+    mapDefaults.showCoordinates
+  );
+  const [mapOrientation, setMapOrientation] = useState<PrintOrientationPreference>('auto');
+
+  const handleSelectMap = (newSlug: string) => {
+    setSelectedMapSlug(newSlug);
+    const nextMap = index.maps.find((m) => m.slug === newSlug) ?? null;
+    const defaults = getInitialMapDefaults(nextMap);
+    setMapScaleMode(defaults.scaleMode);
+    setMapPrintBw(defaults.printBw);
+    setMapShowGrid(defaults.showGrid);
+    setMapShowCoordinates(defaults.showCoordinates);
+  };
 
   const toggleSlug = (slug: string) => {
     setSelectedSlugs((prev) =>
@@ -131,7 +167,29 @@ function PrintStudioInner({
     index.byCategory.sessions.find((s) => s.slug === selectedSessionSlug) ?? null;
   const activeMap = index.maps.find((m) => m.slug === selectedMapSlug) ?? null;
   const paperConfig = PAPER_CONFIGS[paper];
-  const isLandscapePrint = paper === '4x6' && mode === 'map';
+
+  const effectiveScaleMode: MapScaleMode =
+    paper === '4x6' ? 'fit' : mapScaleMode;
+
+  const tilePlan = useMemo(() => {
+    if (!activeMap || paper === '4x6') return null;
+    return computePrintTiles(activeMap.grid, paper, mapOrientation);
+  }, [activeMap, paper, mapOrientation]);
+
+  const isLandscapePrint = (() => {
+    if (mode !== 'map') return false;
+    if (paper === '4x6') return true;
+    if (effectiveScaleMode === 'true-scale' && tilePlan) {
+      return tilePlan.orientation === 'landscape';
+    }
+    if (mapOrientation === 'landscape') return true;
+    if (mapOrientation === 'portrait') return false;
+    if (activeMap && mapShowGrid) {
+      return activeMap.grid.columns >= activeMap.grid.rows;
+    }
+    return true;
+  })();
+
   const pageRule = getPrintPageRule(paper, isLandscapePrint);
 
   return (
@@ -218,7 +276,9 @@ function PrintStudioInner({
           <div className="rounded-xl border border-amber-brand/30 bg-amber-brand/10 px-3.5 py-2 text-xs text-ink">
             <strong className="text-amber-deep">Canon SELPHY CP1500 tip:</strong> kies in het
             printvenster papierformaat <strong>Postcard / 4×6&quot; (100 × 148 mm)</strong>
-            {mode === 'map' ? ' en oriëntatie Liggend (6×4").' : ' en oriëntatie Staand (4×6").'}
+            {mode === 'map'
+              ? ' en oriëntatie Liggend (6×4"). Voor 1:1 tegelprinten van gevechtskaarten kies je A4 of Letter.'
+              : ' en oriëntatie Staand (4×6").'}
           </div>
         )}
 
@@ -340,43 +400,166 @@ function PrintStudioInner({
           )}
 
           {mode === 'map' && (
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Plattegrond:
-                </label>
-                <select
-                  value={selectedMapSlug}
-                  onChange={(e) => setSelectedMapSlug(e.target.value)}
-                  className="rounded-xl border border-sand bg-white px-3 py-2 text-sm text-ink"
-                >
-                  {index.maps.map((m) => (
-                    <option key={m.slug} value={m.slug}>
-                      {m.title}
-                    </option>
-                  ))}
-                </select>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    Plattegrond:
+                  </label>
+                  <select
+                    value={selectedMapSlug}
+                    onChange={(e) => handleSelectMap(e.target.value)}
+                    className="rounded-xl border border-sand bg-white px-3 py-2 text-sm text-ink"
+                  >
+                    {index.maps.map((m) => (
+                      <option key={m.slug} value={m.slug}>
+                        [{m.kind === 'battlemap' ? 'Gevechtskaart' : 'Overzicht'}] {m.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="inline-flex rounded-xl border border-sand bg-linen/70 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMapLayer('player')}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      mapLayer === 'player' ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted'
+                    }`}
+                  >
+                    Spelerskaart (Schoon)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapLayer('dm')}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      mapLayer === 'dm' ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted'
+                    }`}
+                  >
+                    Spelleider-sleutelkaart
+                  </button>
+                </div>
               </div>
-              <div className="inline-flex rounded-xl border border-sand bg-linen/70 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setMapLayer('player')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    mapLayer === 'player' ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted'
-                  }`}
-                >
-                  Spelerskaart (Schoon)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMapLayer('dm')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    mapLayer === 'dm' ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted'
-                  }`}
-                >
-                  Spelleider-sleutelkaart (Pinnen + Legenda)
-                </button>
-              </div>
+
+              {activeMap && (
+                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-sand/60">
+                  {/* Scale selector (A4 / Letter only) */}
+                  {paper !== '4x6' && (
+                    <div className="inline-flex rounded-xl border border-sand bg-linen/70 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setMapScaleMode('fit')}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          effectiveScaleMode === 'fit'
+                            ? 'bg-cream text-ink shadow-xs'
+                            : 'text-ink-muted'
+                        }`}
+                      >
+                        Passend op 1 pagina
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMapScaleMode('true-scale');
+                          setMapShowGrid(true);
+                        }}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          effectiveScaleMode === 'true-scale'
+                            ? 'bg-cream text-emerald-brand shadow-xs'
+                            : 'text-ink-muted'
+                        }`}
+                      >
+                        Ware grootte 1:1 ({activeMap.grid.cellSizeMm} mm)
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Color / B&W Printer Mode */}
+                  <div className="inline-flex rounded-xl border border-sand bg-linen/70 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setMapPrintBw(false)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        !mapPrintBw ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted'
+                      }`}
+                    >
+                      Kleur
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMapPrintBw(true)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        mapPrintBw ? 'bg-ink text-white shadow-xs' : 'text-ink-muted'
+                      }`}
+                    >
+                      Zwart-wit (printvriendelijk)
+                    </button>
+                  </div>
+
+                  {/* Orientation */}
+                  {paper !== '4x6' && (
+                    <select
+                      value={mapOrientation}
+                      onChange={(e) =>
+                        setMapOrientation(e.target.value as PrintOrientationPreference)
+                      }
+                      aria-label="Oriëntatie"
+                      className="rounded-xl border border-sand bg-white px-2.5 py-1.5 text-xs font-semibold text-ink"
+                    >
+                      <option value="auto">Oriëntatie: Auto</option>
+                      <option value="landscape">Liggend</option>
+                      <option value="portrait">Staand</option>
+                    </select>
+                  )}
+
+                  {/* Grid toggles */}
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={mapShowGrid}
+                      onChange={(e) => setMapShowGrid(e.target.checked)}
+                      className="rounded border-sand accent-emerald-brand"
+                    />
+                    Raster op print
+                  </label>
+                  {mapShowGrid && (
+                    <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={mapShowCoordinates}
+                        onChange={(e) => setMapShowCoordinates(e.target.checked)}
+                        className="rounded border-sand accent-emerald-brand"
+                      />
+                      Coördinaten
+                    </label>
+                  )}
+                </div>
+              )}
+
+              {activeMap && effectiveScaleMode === 'true-scale' && tilePlan && (
+                <div className="rounded-xl border border-emerald-brand/30 bg-emerald-soft/45 px-3.5 py-2 text-xs text-ink">
+                  <strong className="text-emerald-brand">Ware grootte 1:1:</strong>{' '}
+                  {activeMap.grid.columns}×{activeMap.grid.rows} vakken ×{' '}
+                  {activeMap.grid.cellSizeMm} mm ={' '}
+                  <strong>
+                    {formatCm(tilePlan.totalWidthMm)} × {formatCm(tilePlan.totalHeightMm)} cm
+                  </strong>{' '}
+                  →{' '}
+                  <strong>
+                    {tilePlan.totalPages} {tilePlan.totalPages === 1 ? 'pagina' : "pagina's"}{' '}
+                    {paperConfig.label} ({tilePlan.orientation === 'landscape' ? 'liggend' : 'staand'})
+                  </strong>
+                  {tilePlan.totalPages > 1 ? ' — plak de delen langs de vakranden aan elkaar.' : '.'}{' '}
+                  Zet de printschaal in je browser op <strong>100% / Ware grootte</strong>.
+                </div>
+              )}
+
+              {mapPrintBw && (
+                <div className="rounded-xl border border-ink/25 bg-linen/70 px-3.5 py-2 text-xs text-ink">
+                  <strong>Zwart-wit modus actief:</strong> verhoogd contrast, lichtere achtergrond
+                  (bespaart toner) en haarscherpe zwarte rasterlijnen en pin-randen.
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -394,6 +577,11 @@ function PrintStudioInner({
             layer={mapLayer}
             docs={index.docs}
             paper={paper}
+            scaleMode={effectiveScaleMode}
+            printBw={mapPrintBw}
+            showGrid={mapShowGrid}
+            showCoordinates={mapShowCoordinates}
+            orientation={mapOrientation}
           />
         )}
       </div>

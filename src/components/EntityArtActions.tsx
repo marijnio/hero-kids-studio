@@ -11,6 +11,7 @@ interface EntityArtActionsProps {
   slug: string;
   name: string;
   description: string;
+  extraPayload?: Record<string, unknown>;
   onImageUpdated: (rawImageUrl: string) => void;
   compact?: boolean;
 }
@@ -21,6 +22,7 @@ export function EntityArtActions({
   slug,
   name,
   description,
+  extraPayload,
   onImageUpdated,
   compact = false,
 }: EntityArtActionsProps) {
@@ -47,6 +49,7 @@ export function EntityArtActions({
           slug,
           name,
           description,
+          ...(extraPayload ?? {}),
         }),
       });
       const data = await res.json();

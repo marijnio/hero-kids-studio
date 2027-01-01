@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createMap, listMaps } from '@/lib/campaign/store';
+import {
+  MapArtModeSchema,
+  MapGridSchema,
+  MapKindSchema,
+} from '@/lib/campaign/types';
 import { PathSecurityError } from '@/lib/campaign/paths';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +15,12 @@ const CreateMapSchema = z.object({
   title: z.string().min(1).max(160),
   image: z.string().default(''),
   slug: z.string().optional(),
+  kind: MapKindSchema.optional(),
+  artMode: MapArtModeSchema.optional(),
+  description: z.string().max(4000).optional(),
+  environment: z.string().max(120).optional(),
+  parentMapSlug: z.string().max(160).optional(),
+  grid: MapGridSchema.partial().optional(),
 });
 
 export async function GET() {
@@ -34,7 +45,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    const map = await createMap(parsed.data.title, parsed.data.image, parsed.data.slug);
+    const map = await createMap(parsed.data);
     return NextResponse.json({ map }, { status: 201 });
   } catch (err) {
     if (err instanceof PathSecurityError) {

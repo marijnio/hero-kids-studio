@@ -1,4 +1,5 @@
-import type { CampaignIndex } from './campaign/types';
+import type { CampaignIndex, MapArtMode, MapKind } from './campaign/types';
+import { getEnvironmentPromptHint } from './maps/grid';
 import { HERO_KIDS_CORE_RULES_PROMPT } from './rules/hero-kids-nl';
 
 export interface AssembledContext {
@@ -111,19 +112,67 @@ export function stripMarkdownForPrompt(md: string): string {
     .slice(0, 500);
 }
 
+export function sanitizeStyleForBattlemap(artStylePrompt: string): string {
+  return artStylePrompt
+    .replace(/\b(?:clean|pure|plain|solid|isolated\s+on(?:\s+a)?)\s+white\s+background\b/gi, '')
+    .replace(/\bwhite\s+background\b/gi, '')
+    .replace(/\s*,\s*,+/g, ', ')
+    .replace(/^[\s,;]+|[\s,;]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function composeArtPrompt(params: {
   artStylePrompt: string;
   name: string;
   category: string;
   description: string;
   isMap?: boolean;
+  mapKind?: MapKind;
+  artMode?: MapArtMode;
+  environment?: string;
+  gridColumns?: number;
+  gridRows?: number;
 }): string {
   const cleaned = stripMarkdownForPrompt(params.description);
   if (params.isMap) {
+    const mapKind: MapKind = params.mapKind ?? 'overview';
+    const artMode: MapArtMode = params.artMode ?? 'color';
+
+    if (mapKind === 'battlemap') {
+      const cols = Math.max(3, Math.round(params.gridColumns ?? 10));
+      const rows = Math.max(3, Math.round(params.gridRows ?? 7));
+      const envHint = getEnvironmentPromptHint(params.environment ?? '');
+      const styleClause =
+        artMode === 'bw'
+          ? 'Style: crisp black-and-white pen-and-ink line art tabletop RPG floorplan on a bright white floor, high-contrast dark ink outlines for walls, doors, and furniture, minimal light crosshatching for depth, zero heavy dark fills, ink-friendly for black-and-white printing.'
+          : `Style: ${
+              sanitizeStyleForBattlemap(params.artStylePrompt) ||
+              'warm watercolor and ink storybook illustration, crisp dark brown ink linework'
+            }. Full-bleed edge-to-edge terrain with high-contrast readable outlines.`;
+
+      return [
+        `Strictly 90-degree straight-down orthographic top-down tabletop RPG battlemap floorplan titled "${params.name}".`,
+        "Flat 2D bird's-eye architectural projection with zero camera tilt, zero perspective distortion, no isometric view, no angled walls, edge-to-edge full-bleed floor filling the entire canvas with no margins or white border.",
+        `Sized for a ${cols} by ${rows} square Hero Kids tactical encounter grid (1 square = 1.5m / 1 inch miniature base): doorways 1-2 squares wide, crates/barrels/tables about 1 square wide, generous open walkable floor spaces between distinct cover obstacles.`,
+        envHint ? `Environment: ${envHint}.` : '',
+        cleaned ? `Room layout and obstacle details: ${cleaned}.` : '',
+        styleClause,
+        'Strictly no grid lines, no squares drawn on the floor, no text, no numbers, no labels, no compass rose, no characters, no miniatures, no tokens, no frame.',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
+
+    const overviewStyle =
+      artMode === 'bw'
+        ? 'Style: crisp black-and-white storybook pen-and-ink fantasy cartography on bright white paper, clean readable outlines, minimal light shading, ink-friendly for black-and-white printing.'
+        : `Style: ${params.artStylePrompt}.`;
+
     return [
-      `Top-down bird's-eye tabletop RPG battlemap titled "${params.name}".`,
-      cleaned ? `Environment details: ${cleaned}.` : '',
-      `Style: ${params.artStylePrompt}.`,
+      `Top-down bird's-eye storybook tabletop RPG overview map titled "${params.name}".`,
+      cleaned ? `Environment and landmarks: ${cleaned}.` : '',
+      overviewStyle,
       'Strictly no text, no labels, no numbers, no grid lines, no icons.',
     ]
       .filter(Boolean)

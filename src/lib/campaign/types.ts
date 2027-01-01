@@ -107,6 +107,31 @@ export const RuleFrontmatterSchema = z.object({
 
 export type RuleFrontmatter = z.infer<typeof RuleFrontmatterSchema>;
 
+export const MapKindSchema = z.enum(['overview', 'battlemap']);
+export type MapKind = z.infer<typeof MapKindSchema>;
+
+export const MapArtModeSchema = z.enum(['color', 'bw']);
+export type MapArtMode = z.infer<typeof MapArtModeSchema>;
+
+export const MapGridStyleSchema = z.enum(['lines', 'dashed', 'corners']);
+export type MapGridStyle = z.infer<typeof MapGridStyleSchema>;
+
+export const MapGridSchema = z.object({
+  enabled: z.boolean().default(false),
+  columns: z.number().int().min(3).max(40).default(10),
+  rows: z.number().int().min(3).max(40).default(7),
+  cellSizeMm: z.number().min(15).max(40).default(25),
+  style: MapGridStyleSchema.default('lines'),
+  color: z.string().default('#1e242b'),
+  opacity: z.number().min(0.05).max(1).default(0.35),
+  showCoordinates: z.boolean().default(false),
+  offsetXPercent: z.number().min(-15).max(15).default(0),
+  offsetYPercent: z.number().min(-15).max(15).default(0),
+  scalePercent: z.number().min(80).max(120).default(100),
+});
+
+export type MapGrid = z.infer<typeof MapGridSchema>;
+
 export const MapPinSchema = z.object({
   id: z.string().min(1),
   number: nonNegativeInt(1),
@@ -115,6 +140,8 @@ export const MapPinSchema = z.object({
   label: z.string().default('Nieuwe Pin'),
   notes: z.string().default(''),
   linkedEntitySlug: z.string().default(''),
+  linkedMapSlug: z.string().default(''),
+  gridCell: z.string().default(''),
 });
 
 export type MapPin = z.infer<typeof MapPinSchema>;
@@ -122,7 +149,13 @@ export type MapPin = z.infer<typeof MapPinSchema>;
 export const MapDocumentSchema = z.object({
   slug: z.string().min(1),
   title: z.string().min(1).default('Naamloze Plattegrond'),
+  kind: MapKindSchema.default('overview'),
+  artMode: MapArtModeSchema.default('color'),
+  description: z.string().default(''),
+  environment: z.string().default(''),
+  parentMapSlug: z.string().default(''),
   image: z.string().default(''),
+  grid: z.preprocess((val) => (val && typeof val === 'object' ? val : {}), MapGridSchema),
   pins: z.array(MapPinSchema).default([]),
 });
 

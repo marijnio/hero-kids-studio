@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { deleteMap, readMap, saveMap } from '@/lib/campaign/store';
-import { MapPinSchema } from '@/lib/campaign/types';
+import {
+  MapArtModeSchema,
+  MapGridSchema,
+  MapKindSchema,
+  MapPinSchema,
+} from '@/lib/campaign/types';
 import { PathSecurityError } from '@/lib/campaign/paths';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +14,13 @@ export const runtime = 'nodejs';
 
 const UpdateMapSchema = z.object({
   title: z.string().min(1).max(160),
+  kind: MapKindSchema.default('overview'),
+  artMode: MapArtModeSchema.default('color'),
+  description: z.string().max(4000).default(''),
+  environment: z.string().max(120).default(''),
+  parentMapSlug: z.string().max(160).default(''),
   image: z.string().default(''),
+  grid: z.preprocess((val) => (val && typeof val === 'object' ? val : {}), MapGridSchema),
   pins: z.array(MapPinSchema).default([]),
 });
 

@@ -182,7 +182,8 @@ export async function generateText(params: {
 
 export async function generateImage(params: {
   prompt: string;
-  size?: 'square' | 'landscape';
+  size?: 'square' | 'landscape' | 'portrait';
+  aspectRatio?: '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | '16:9' | '9:16';
 }): Promise<Buffer> {
   const status = getAiStatus();
   if (!status.provider || !status.imageModel) {
@@ -204,7 +205,11 @@ export async function generateImage(params: {
           ? isDalle
             ? '1792x1024'
             : '1536x1024'
-          : '1024x1024';
+          : params.size === 'portrait'
+            ? isDalle
+              ? '1024x1792'
+              : '1024x1536'
+            : '1024x1024';
 
       const body: Record<string, unknown> = {
         model,
@@ -250,7 +255,13 @@ export async function generateImage(params: {
 
     const apiKey = process.env.GEMINI_API_KEY!.trim();
     const model = status.imageModel;
-    const aspectRatio = params.size === 'landscape' ? '4:3' : '1:1';
+    const aspectRatio =
+      params.aspectRatio ??
+      (params.size === 'landscape'
+        ? '4:3'
+        : params.size === 'portrait'
+          ? '3:4'
+          : '1:1');
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
