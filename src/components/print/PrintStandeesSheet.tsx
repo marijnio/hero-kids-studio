@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { CampaignDoc } from '@/lib/campaign/types';
+import { PAPER_CONFIGS, type PaperSize } from '@/lib/print/paper';
 
 export interface StandeeInstance {
   doc: CampaignDoc;
@@ -22,7 +23,7 @@ export function PrintStandeesSheet({
   paper,
 }: {
   items: StandeeInstance[];
-  paper: 'a4' | 'letter';
+  paper: PaperSize;
 }) {
   if (items.length === 0) {
     return (
@@ -33,24 +34,42 @@ export function PrintStandeesSheet({
     );
   }
 
-  const pages = chunkArray(items, 4);
-  const pageClass = paper === 'a4' ? 'max-w-[210mm]' : 'max-w-[8.5in]';
+  const isSelphy = paper === '4x6';
+  const paperConfig = PAPER_CONFIGS[paper];
+  const pages = chunkArray(items, paperConfig.standeesPerPage);
+  const pageClass = paperConfig.previewWidthClass;
 
   return (
     <div className="space-y-8 print-reset">
       {pages.map((pageItems, pageIdx) => (
         <section
           key={pageIdx}
-          className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm p-5 print:p-0 space-y-4`}
+          className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm ${
+            isSelphy ? 'p-3 print:p-0 space-y-2' : 'p-5 print:p-0 space-y-4'
+          }`}
         >
-          <div className="flex items-center justify-between text-[10px] text-ink-muted border-b border-sand pb-1.5">
-            <span className="font-semibold">
-              Opvouwbare Papieren Miniaturen — Knip langs de gestippelde rand, vouw stevig over de middellijn en plak de voetjes samen.
+          <div
+            className={`flex items-center justify-between text-ink-muted border-b border-sand ${
+              isSelphy ? 'text-[8px] pb-1' : 'text-[10px] pb-1.5'
+            }`}
+          >
+            <span className="font-semibold truncate pr-2">
+              {isSelphy
+                ? 'Knip gestippeld, vouw middellijn, plak voetjes.'
+                : 'Opvouwbare Papieren Miniaturen — Knip langs de gestippelde rand, vouw stevig over de middellijn en plak de voetjes samen.'}
             </span>
-            <span className="font-mono">Pagina {pageIdx + 1}</span>
+            <span className="font-mono shrink-0">
+              {isSelphy ? `${pageIdx + 1}/${pages.length}` : `Pagina ${pageIdx + 1}`}
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 items-start">
+          <div
+            className={
+              isSelphy
+                ? 'grid grid-cols-2 gap-2 items-start'
+                : 'grid grid-cols-2 sm:grid-cols-4 gap-4 items-start'
+            }
+          >
             {pageItems.map(({ doc, copyNumber, key }) => {
               const img = typeof doc.frontmatter.image === 'string' ? doc.frontmatter.image : '';
               return (

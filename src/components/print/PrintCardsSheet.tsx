@@ -3,6 +3,7 @@
 import React from 'react';
 import { CATEGORY_SINGULAR } from '@/lib/campaign/paths';
 import type { CampaignDoc } from '@/lib/campaign/types';
+import { PAPER_CONFIGS, type PaperSize } from '@/lib/print/paper';
 import { DicePoolStrip } from '../DicePoolStrip';
 
 function chunkArray<T>(items: T[], size: number): T[][] {
@@ -24,27 +25,40 @@ export function PrintCardsSheet({
   paper,
 }: {
   docs: CampaignDoc[];
-  paper: 'a4' | 'letter';
+  paper: PaperSize;
 }) {
+  const isSelphy = paper === '4x6';
+  const paperConfig = PAPER_CONFIGS[paper];
+
   if (docs.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-sand-strong bg-cream p-10 text-center text-sm text-ink-muted">
-        Selecteer hierboven één of meer onderdelen om je 3×3 speelkaarten te bekijken.
+        {isSelphy
+          ? 'Selecteer hierboven één of meer onderdelen om je 4×6" speelkaarten te bekijken.'
+          : 'Selecteer hierboven één of meer onderdelen om je 3×3 speelkaarten te bekijken.'}
       </div>
     );
   }
 
-  const pages = chunkArray(docs, 9);
-  const pageClass = paper === 'a4' ? 'max-w-[210mm]' : 'max-w-[8.5in]';
+  const pages = chunkArray(docs, paperConfig.cardsPerPage);
+  const pageClass = paperConfig.previewWidthClass;
 
   return (
     <div className="space-y-8 print-reset">
       {pages.map((pageDocs, pageIdx) => (
         <section
           key={pageIdx}
-          className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm p-4 print:p-0`}
+          className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm ${
+            isSelphy ? 'p-3 print:p-0' : 'p-4 print:p-0'
+          }`}
         >
-          <div className="print-cards-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div
+            className={
+              isSelphy
+                ? 'print-cards-grid-4x6 grid grid-cols-1 gap-0'
+                : 'print-cards-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3'
+            }
+          >
             {pageDocs.map((doc) => {
               const isHeroOrCreature =
                 doc.category === 'heroes' || doc.category === 'creatures';
@@ -58,20 +72,40 @@ export function PrintCardsSheet({
               return (
                 <div
                   key={`${doc.category}-${doc.slug}`}
-                  className="cut-guide print-avoid-break rounded-md bg-white p-2.5 flex flex-col justify-between min-h-[86mm] relative"
+                  className={
+                    isSelphy
+                      ? 'print-avoid-break rounded-xl border-2 border-sand-strong bg-white p-4 flex flex-col justify-between min-h-[138mm] relative'
+                      : 'cut-guide print-avoid-break rounded-md bg-white p-2.5 flex flex-col justify-between min-h-[86mm] relative'
+                  }
                 >
                   {/* Card Header */}
-                  <div className="border-b border-sand pb-1 mb-1 flex items-start justify-between gap-1.5">
-                    <h3 className="font-display text-sm font-bold text-ink leading-tight">
+                  <div
+                    className={`border-b border-sand flex items-start justify-between gap-2 ${
+                      isSelphy ? 'pb-2 mb-2' : 'pb-1 mb-1'
+                    }`}
+                  >
+                    <h3
+                      className={`font-display font-bold text-ink leading-tight ${
+                        isSelphy ? 'text-xl' : 'text-sm'
+                      }`}
+                    >
                       {doc.displayTitle}
                     </h3>
-                    <span className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-linen text-ink-muted shrink-0">
+                    <span
+                      className={`font-bold uppercase tracking-wider rounded bg-linen text-ink-muted shrink-0 ${
+                        isSelphy ? 'text-[10px] px-2 py-0.5' : 'text-[8px] px-1.5 py-0.5'
+                      }`}
+                    >
                       {CATEGORY_SINGULAR[doc.category]}
                     </span>
                   </div>
 
                   {/* Illustration */}
-                  <div className="h-[28mm] flex items-center justify-center bg-white my-0.5 overflow-hidden">
+                  <div
+                    className={`flex items-center justify-center bg-white overflow-hidden ${
+                      isSelphy ? 'h-[56mm] my-1.5' : 'h-[28mm] my-0.5'
+                    }`}
+                  >
                     {img ? (
                       <img
                         src={img}
@@ -79,16 +113,18 @@ export function PrintCardsSheet({
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : (
-                      <div className="text-[9.5px] text-ink-soft italic">Geen illustratie</div>
+                      <div className={`${isSelphy ? 'text-xs' : 'text-[9.5px]'} text-ink-soft italic`}>
+                        Geen illustratie
+                      </div>
                     )}
                   </div>
 
                   {/* Stats / Official Hero Kids Card Blocks */}
-                  <div className="space-y-1 mt-1">
+                  <div className={isSelphy ? 'space-y-2 mt-2' : 'space-y-1 mt-1'}>
                     {isHeroOrCreature && (
                       <>
                         <DicePoolStrip
-                          compact
+                          compact={!isSelphy}
                           printableHealthBoxes
                           melee={Number(doc.frontmatter.melee)}
                           ranged={Number(doc.frontmatter.ranged)}
@@ -96,7 +132,11 @@ export function PrintCardsSheet({
                           armor={Number(doc.frontmatter.armor)}
                           health={Number(doc.frontmatter.health)}
                         />
-                        <div className="text-[8.2px] leading-tight text-ink bg-parchment/70 border border-sand/70 rounded px-1.5 py-1 space-y-0.5">
+                        <div
+                          className={`leading-snug text-ink bg-parchment/70 border border-sand/70 rounded ${
+                            isSelphy ? 'text-[11px] px-2.5 py-2 space-y-1' : 'text-[8.2px] leading-tight px-1.5 py-1 space-y-0.5'
+                          }`}
+                        >
                           {Boolean(doc.frontmatter.normal_attack) && (
                             <p>
                               <strong className="text-ink">Normaal:</strong>{' '}
@@ -117,7 +157,11 @@ export function PrintCardsSheet({
                           )}
                         </div>
                         {(skills.length > 0 || inventory.length > 0) && (
-                          <div className="text-[7.5px] text-ink-muted leading-tight flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5">
+                          <div
+                            className={`text-ink-muted leading-tight flex flex-wrap gap-x-2.5 gap-y-0.5 pt-0.5 ${
+                              isSelphy ? 'text-[10px]' : 'text-[7.5px]'
+                            }`}
+                          >
                             {skills.length > 0 && (
                               <span><strong className="text-ink">Vaard.:</strong> {skills.join(', ')}</span>
                             )}
@@ -130,18 +174,30 @@ export function PrintCardsSheet({
                     )}
 
                     {isItem && (
-                      <div className="space-y-1">
-                        <div className="text-[8.5px] font-bold uppercase text-amber-deep">
+                      <div className={isSelphy ? 'space-y-2' : 'space-y-1'}>
+                        <div
+                          className={`font-bold uppercase text-amber-deep ${
+                            isSelphy ? 'text-xs' : 'text-[8.5px]'
+                          }`}
+                        >
                           {ITEM_KIND_LABEL[String(doc.frontmatter.item_kind)] || 'Voorwerp'} · {String(doc.frontmatter.uses || '1 gebruik')}
                         </div>
-                        <p className="text-[9.5px] leading-snug text-ink bg-parchment/80 border border-sand/70 rounded px-1.5 py-1.5">
+                        <p
+                          className={`leading-snug text-ink bg-parchment/80 border border-sand/70 rounded ${
+                            isSelphy ? 'text-sm px-3 py-2.5' : 'text-[9.5px] px-1.5 py-1.5'
+                          }`}
+                        >
                           {String(doc.frontmatter.effect || '')}
                         </p>
                       </div>
                     )}
 
                     {isNpc && (
-                      <div className="space-y-0.5 text-[9.5px] bg-parchment/80 border border-sand/70 rounded px-1.5 py-1.5">
+                      <div
+                        className={`bg-parchment/80 border border-sand/70 rounded ${
+                          isSelphy ? 'space-y-1.5 text-sm px-3 py-2.5' : 'space-y-0.5 text-[9.5px] px-1.5 py-1.5'
+                        }`}
+                      >
                         <div>
                           <strong>Rol:</strong> {String(doc.frontmatter.role || '—')}
                         </div>
@@ -153,11 +209,15 @@ export function PrintCardsSheet({
                   </div>
 
                   {/* Card Footer */}
-                  <div className="mt-1 pt-1 border-t border-sand/50 flex items-center justify-between gap-1 text-[7.5px] text-ink-soft">
+                  <div
+                    className={`border-t border-sand/50 flex items-center justify-between gap-1 text-ink-soft ${
+                      isSelphy ? 'mt-2 pt-1.5 text-[9.5px]' : 'mt-1 pt-1 text-[7.5px]'
+                    }`}
+                  >
                     <span className="truncate">
-                      {tags.slice(0, 3).map((t) => `#${String(t)}`).join(' ')}
+                      {tags.slice(0, isSelphy ? 4 : 3).map((t) => `#${String(t)}`).join(' ')}
                     </span>
-                    <span className="font-mono shrink-0">✂ knip</span>
+                    {!isSelphy && <span className="font-mono shrink-0">✂ knip</span>}
                   </div>
                 </div>
               );

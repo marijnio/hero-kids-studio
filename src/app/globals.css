@@ -218,6 +218,18 @@ body {
     page-break-after: auto;
   }
 
+  .print-page-flow {
+    break-inside: auto;
+    page-break-inside: auto;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+  }
+
   .print-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -227,5 +239,11 @@ body {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 3mm !important;
+  }
+
+  .print-cards-grid-4x6 {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
   }
 }

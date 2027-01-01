@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { CATEGORY_SINGULAR } from '@/lib/campaign/paths';
 import type { CampaignDoc, CampaignIndex } from '@/lib/campaign/types';
 import { resolveWikiLink } from '@/lib/campaign/wikilinks';
+import { PAPER_CONFIGS, type PaperSize } from '@/lib/print/paper';
 import { DicePoolStrip } from '../DicePoolStrip';
 import { MarkdownPreview } from '../MarkdownPreview';
 
@@ -14,7 +15,7 @@ export function PrintSessionSheet({
 }: {
   session: CampaignDoc | null;
   index: CampaignIndex;
-  paper: 'a4' | 'letter';
+  paper: PaperSize;
 }) {
   const linkedEntities = useMemo(() => {
     if (!session) return { combatants: [] as CampaignDoc[], npcs: [] as CampaignDoc[], items: [] as CampaignDoc[] };
@@ -61,22 +62,37 @@ export function PrintSessionSheet({
     );
   }
 
-  const pageClass = paper === 'a4' ? 'max-w-[210mm]' : 'max-w-[8.5in]';
+  const isSelphy = paper === '4x6';
+  const pageClass = PAPER_CONFIGS[paper].previewWidthClass;
 
   return (
     <article
-      className={`print-page mx-auto ${pageClass} bg-white border border-sand shadow-sm p-6 print:p-0 space-y-4 text-ink`}
+      className={`${isSelphy ? 'print-page-flow' : 'print-page'} mx-auto ${pageClass} bg-white border border-sand shadow-sm ${
+        isSelphy ? 'p-3.5 print:p-0 space-y-3' : 'p-6 print:p-0 space-y-4'
+      } text-ink`}
     >
-      <header className="border-b-2 border-ink pb-2.5 flex items-end justify-between gap-4">
-        <div>
-          <div className="text-[9px] font-bold uppercase tracking-widest text-amber-brand">
+      <header className="border-b-2 border-ink pb-2 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div
+            className={`font-bold uppercase tracking-widest text-amber-brand ${
+              isSelphy ? 'text-[8px]' : 'text-[9px]'
+            }`}
+          >
             {index.config.campaign_title} · Spelleider-sessieblad
           </div>
-          <h2 className="font-display text-2xl font-bold text-ink leading-tight mt-0.5">
+          <h2
+            className={`font-display font-bold text-ink leading-tight mt-0.5 ${
+              isSelphy ? 'text-lg' : 'text-2xl'
+            }`}
+          >
             #{String(session.frontmatter.session_number ?? '?').padStart(2, '0')} — {session.displayTitle}
           </h2>
         </div>
-        <div className="text-right text-[10px] font-mono text-ink-muted shrink-0">
+        <div
+          className={`text-right font-mono text-ink-muted shrink-0 ${
+            isSelphy ? 'text-[9px]' : 'text-[10px]'
+          }`}
+        >
           <div>{String(session.frontmatter.date || 'Ongepland')}</div>
           <div className="uppercase font-bold text-ink">
             {session.frontmatter.status === 'played' ? 'Gespeeld' : 'Gepland'}
@@ -84,14 +100,24 @@ export function PrintSessionSheet({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <div className="md:col-span-7 space-y-2 text-[11px] leading-snug">
-          <div className="rounded-lg border border-sand/80 p-3 bg-white">
+      <div
+        className={
+          isSelphy
+            ? 'grid grid-cols-1 gap-3 items-start'
+            : 'grid grid-cols-1 md:grid-cols-12 gap-4 items-start'
+        }
+      >
+        <div
+          className={`${
+            isSelphy ? 'space-y-1.5 text-[10px]' : 'md:col-span-7 space-y-2 text-[11px]'
+          } leading-snug`}
+        >
+          <div className={`rounded-lg border border-sand/80 bg-white ${isSelphy ? 'p-2.5' : 'p-3'}`}>
             <MarkdownPreview markdown={session.content} compact />
           </div>
         </div>
 
-        <div className="md:col-span-5 space-y-3">
+        <div className={`${isSelphy ? 'space-y-2.5' : 'md:col-span-5 space-y-3'}`}>
           {linkedEntities.combatants.length > 0 && (
             <section className="space-y-1.5 print-avoid-break">
               <h3 className="text-[10px] font-bold uppercase tracking-wider text-crimson-brand border-b border-sand pb-0.5">
@@ -179,7 +205,7 @@ export function PrintSessionSheet({
             <div className="text-[9px] font-bold uppercase tracking-wider text-ink-soft">
               Speltafel-notities &amp; Heldensterren
             </div>
-            <div className="h-24 border-b border-sand/60" />
+            <div className={`${isSelphy ? 'h-14' : 'h-24'} border-b border-sand/60`} />
           </section>
         </div>
       </div>

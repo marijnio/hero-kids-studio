@@ -13,6 +13,12 @@ import {
   Box,
 } from 'lucide-react';
 import type { CampaignIndex } from '@/lib/campaign/types';
+import {
+  PAPER_CONFIGS,
+  PAPER_ORDER,
+  getPrintPageRule,
+  type PaperSize,
+} from '@/lib/print/paper';
 import { useCampaign } from './CampaignProvider';
 import { PrintCardsSheet } from './print/PrintCardsSheet';
 import { PrintSessionSheet } from './print/PrintSessionSheet';
@@ -55,7 +61,7 @@ function PrintStudioInner({
   );
 
   const [mode, setMode] = useState<PrintMode>(initialMode);
-  const [paper, setPaper] = useState<'a4' | 'letter'>('a4');
+  const [paper, setPaper] = useState<PaperSize>('a4');
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() => {
     if (initialSlugsParam) {
       return initialSlugsParam
@@ -124,9 +130,13 @@ function PrintStudioInner({
   const activeSession =
     index.byCategory.sessions.find((s) => s.slug === selectedSessionSlug) ?? null;
   const activeMap = index.maps.find((m) => m.slug === selectedMapSlug) ?? null;
+  const paperConfig = PAPER_CONFIGS[paper];
+  const isLandscapePrint = paper === '4x6' && mode === 'map';
+  const pageRule = getPrintPageRule(paper, isLandscapePrint);
 
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 space-y-6 print-reset">
+      <style>{`@media print { @page { size: ${pageRule.size}; margin: ${pageRule.margin}; } }`}</style>
       <div className="no-print print:hidden space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -140,18 +150,22 @@ function PrintStudioInner({
 
           <div className="flex items-center gap-2 shrink-0">
             <div className="inline-flex rounded-xl border border-sand bg-linen/70 p-0.5">
-              {(['a4', 'letter'] as const).map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  onClick={() => setPaper(sz)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold uppercase transition-colors ${
-                    paper === sz ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {sz}
-                </button>
-              ))}
+              {PAPER_ORDER.map((sz) => {
+                const cfg = PAPER_CONFIGS[sz];
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setPaper(sz)}
+                    title={`${cfg.label} (${cfg.sublabel})`}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                      paper === sz ? 'bg-cream text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {cfg.label}
+                  </button>
+                );
+              })}
             </div>
 
             <button
@@ -167,10 +181,22 @@ function PrintStudioInner({
         {/* Mode Tabs */}
         <div className="flex flex-wrap gap-2">
           {[
-            { key: 'cards', label: '3×3 Speelkaarten', Icon: Grid3X3 },
-            { key: 'session', label: '1-Pagina Sessieblad', Icon: FileText },
+            {
+              key: 'cards',
+              label: paper === '4x6' ? 'Speelkaarten (1×4×6")' : '3×3 Speelkaarten',
+              Icon: Grid3X3,
+            },
+            {
+              key: 'session',
+              label: paper === '4x6' ? 'Sessieblad (Index)' : '1-Pagina Sessieblad',
+              Icon: FileText,
+            },
             { key: 'standees', label: 'Opvouwbare Miniaturen', Icon: Scissors },
-            { key: 'map', label: 'Plattegrond Printen', Icon: MapIcon },
+            {
+              key: 'map',
+              label: paper === '4x6' ? 'Plattegrond (6×4" Liggend)' : 'Plattegrond Printen',
+              Icon: MapIcon,
+            },
           ].map(({ key, label, Icon }) => (
             <button
               key={key}
@@ -188,6 +214,14 @@ function PrintStudioInner({
           ))}
         </div>
 
+        {paper === '4x6' && (
+          <div className="rounded-xl border border-amber-brand/30 bg-amber-brand/10 px-3.5 py-2 text-xs text-ink">
+            <strong className="text-amber-deep">Canon SELPHY CP1500 tip:</strong> kies in het
+            printvenster papierformaat <strong>Postcard / 4×6&quot; (100 × 148 mm)</strong>
+            {mode === 'map' ? ' en oriëntatie Liggend (6×4").' : ' en oriëntatie Staand (4×6").'}
+          </div>
+        )}
+
         {/* Mode-Specific Selectors */}
         <div className="rounded-2xl border border-sand bg-cream p-4 space-y-3">
           {(mode === 'cards' || mode === 'standees') && (
@@ -195,8 +229,8 @@ function PrintStudioInner({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink-muted">
                   {mode === 'cards'
-                    ? `${selectedCardDocs.length} kaart(en) geselecteerd — 9 per pagina`
-                    : `${standeeInstances.length} miniatuur/miniaturen totaal — 4 per pagina`}
+                    ? `${selectedCardDocs.length} kaart(en) geselecteerd — ${paperConfig.cardsPerPage} per ${paper === '4x6' ? 'foto' : 'pagina'}`
+                    : `${standeeInstances.length} miniatuur/miniaturen totaal — ${paperConfig.standeesPerPage} per ${paper === '4x6' ? 'foto' : 'pagina'}`}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {mode === 'standees' && (
