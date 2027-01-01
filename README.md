@@ -27,4 +27,6 @@ npm run build
 
 ## Hosting on a Synology NAS (Internet Access)
 
+GitHub Actions automatically tests and publishes multi-arch Docker images (`linux/amd64`, `linux/arm64`) to `ghcr.io/marijnio/hero-kids-studio:latest` on every push to `main` and version tag (`v*.*.*`).
+
 See the step-by-step guide in [docs/SYNOLOGY_DEPLOYMENT.md](docs/SYNOLOGY_DEPLOYMENT.md) to deploy with **Synology Container Manager**, configure persistent storage and `STUDIO_PASSWORD`, and expose the studio via **Cloudflare Tunnel** or **Synology Reverse Proxy + Let's Encrypt**.

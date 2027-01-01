@@ -1,7 +1,6 @@
 services:
   hero-kids-studio:
-    build: .
-    image: hero-kids-studio:latest
+    image: ${STUDIO_IMAGE:-ghcr.io/marijnio/hero-kids-studio:latest}
     container_name: hero-kids-studio
     restart: unless-stopped
     ports:

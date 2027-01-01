@@ -15,12 +15,21 @@ This guide walks through running **Hero Kids Studio** in Synology **Container Ma
 
 ---
 
-## 2. Copy the Project & Campaign Data to Your NAS
+## 2. Prepare the Folder & Image on Your NAS
 
-1. Open **File Station** on your Synology NAS.
-2. Create the folder `/volume1/docker/hero-kids-studio`.
-3. Copy this repository into `/volume1/docker/hero-kids-studio` (you can omit `node_modules`, `.next`, `.git`, and `uploads`).
-4. **If you already have local campaign data:** copy your existing `./campaign/` folder to:
+The Docker image is automatically built for both `linux/amd64` and `linux/arm64` by **GitHub Actions** (`.github/workflows/docker-publish.yml`) and published to GitHub Container Registry:
+
+```text
+ghcr.io/marijnio/hero-kids-studio:latest
+```
+
+1. Push this repository to GitHub and wait for the **Build and Publish Docker Image** workflow under the **Actions** tab to finish.
+2. **Package visibility:**
+   - **Easiest (Public image):** On GitHub, open the repository → **Packages** → `hero-kids-studio` → **Package settings** → **Change visibility** → **Public**. (No login required on your Synology NAS. Only the compiled app image is public, never your `./campaign` data or `.env` secrets.)
+   - **Keep private:** Create a GitHub Personal Access Token (classic) with `read:packages` scope, then log in once on your Synology NAS (via SSH: `docker login ghcr.io -u marijnio`, or add `ghcr.io` under **Container Manager → Registry → Settings → Add**).
+3. Open **File Station** on your Synology NAS and create `/volume1/docker/hero-kids-studio`.
+4. Copy only **`compose.yaml`** and **`.env.docker.example`** into `/volume1/docker/hero-kids-studio` (no source code needed on the NAS!).
+5. **If you already have local campaign data:** copy your existing `./campaign/` folder to:
    ```text
    /volume1/docker/hero-kids-studio/campaign
    ```
@@ -51,7 +60,7 @@ This guide walks through running **Hero Kids Studio** in Synology **Container Ma
    - **Path:** `/volume1/docker/hero-kids-studio`
    - **Source:** Choose **Use existing docker-compose.yml** (Container Manager automatically detects `compose.yaml`).
 4. Click **Next** through Web Station settings (no Web Station portal needed).
-5. Click **Done** to build and start the container.
+5. Click **Done** to pull `ghcr.io/marijnio/hero-kids-studio:latest` and start the container.
 6. Verify locally by opening `http://<NAS-IP>:3000` (or your chosen `STUDIO_PORT`). You should see the login screen when `STUDIO_PASSWORD` is set.
 
 The health endpoint is available at `http://<NAS-IP>:3000/api/health` (always unauthenticated for Docker healthchecks).
@@ -92,24 +101,33 @@ No router port forwarding, no exposed NAS IP, automatic HTTPS, and works even be
 
 ---
 
-## 6. Optional: Pre-Building the Image on a Mac or PC
+## 6. Optional: Building Locally from Source (Instead of GHCR)
 
-If your NAS has limited RAM/CPU for building Next.js images, build on a desktop with Docker and transfer the image:
+If you prefer not to pull from GitHub Container Registry, copy the full repository (plus `compose.build.yaml`) and run:
 
 ```bash
-# On Apple Silicon Mac targeting an Intel/AMD64 Synology NAS:
-docker buildx build --platform linux/amd64 -t hero-kids-studio:latest --load .
-docker save hero-kids-studio:latest | gzip > hero-kids-studio.tar.gz
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
 ```
 
-Upload `hero-kids-studio.tar.gz` to your NAS and import it in **Container Manager → Image → Action → Import → Add from file**. Then run the project (Container Manager will reuse the local `hero-kids-studio:latest` image; you can also comment out `build: .` in `compose.yaml`).
+To cross-build on an Apple Silicon Mac for an Intel/AMD64 Synology NAS and import manually:
+
+```bash
+docker buildx build --platform linux/amd64 -t ghcr.io/marijnio/hero-kids-studio:latest --load .
+docker save ghcr.io/marijnio/hero-kids-studio:latest | gzip > hero-kids-studio.tar.gz
+```
+
+Upload `hero-kids-studio.tar.gz` to your NAS and import it in **Container Manager → Image → Action → Import → Add from file**.
 
 ---
 
 ## 7. Backups & Updates
 
 - **Backup:** Include `/volume1/docker/hero-kids-studio/campaign` in your **Hyper Backup** task. Every Markdown doc, YAML map, config file, and uploaded image lives inside that folder.
-- **Update:** Copy the updated source files over `/volume1/docker/hero-kids-studio` (never overwrite `campaign/` or `.env`), then in **Container Manager → Project → hero-kids-studio → Action → Build**.
+- **Update:** Push changes to `main` (or push a version tag like `v1.0.0`) and wait for the GitHub Actions workflow to finish. Then in **Container Manager**:
+  1. Go to **Registry** or **Project → hero-kids-studio → Action → Stop**.
+  2. Pull the latest `ghcr.io/marijnio/hero-kids-studio:latest` image (via **Image** or SSH: `cd /volume1/docker/hero-kids-studio && sudo docker compose pull && sudo docker compose up -d`).
+  3. Your `./campaign` folder and `.env` are untouched during updates.
+  *(Tip: You can also pin a specific version tag such as `STUDIO_IMAGE=ghcr.io/marijnio/hero-kids-studio:v1.0.0` in `.env`.)*
 
 ---
 

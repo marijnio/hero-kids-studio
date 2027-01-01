@@ -1,5 +1,7 @@
 .git
+.github
 .gitignore
+compose*.yaml
 node_modules
 .next
 out
