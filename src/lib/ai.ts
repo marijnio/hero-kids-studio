@@ -48,7 +48,7 @@ export function getAiStatus(): AiStatus {
       textConfigured: true,
       imageConfigured: true,
       textModel: process.env.GEMINI_TEXT_MODEL?.trim() || 'gemini-2.5-flash',
-      imageModel: process.env.GEMINI_IMAGE_MODEL?.trim() || 'imagen-3.0-generate-002',
+      imageModel: process.env.GEMINI_IMAGE_MODEL?.trim() || 'gemini-nano-banana-3',
     };
   }
   return {
@@ -250,18 +250,26 @@ export async function generateImage(params: {
 
     const apiKey = process.env.GEMINI_API_KEY!.trim();
     const model = status.imageModel;
+    const aspectRatio = params.size === 'landscape' ? '4:3' : '1:1';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
-    )}:predict?key=${encodeURIComponent(apiKey)}`;
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        instances: [{ prompt: params.prompt }],
-        parameters: {
-          sampleCount: 1,
-          aspectRatio: params.size === 'landscape' ? '4:3' : '1:1',
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: params.prompt }],
+          },
+        ],
+        generationConfig: {
+          responseModalities: ['IMAGE'],
+          imageConfig: {
+            aspectRatio,
+          },
         },
       }),
       signal: controller.signal,
@@ -276,11 +284,23 @@ export async function generateImage(params: {
     }
 
     const data = (await res.json()) as {
-      predictions?: Array<{ bytesBase64Encoded?: string }>;
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{
+            text?: string;
+            thought?: boolean;
+            inlineData?: { mimeType?: string; data?: string };
+          }>;
+        };
+      }>;
     };
-    const b64 = data.predictions?.[0]?.bytesBase64Encoded;
+    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    const imagePart =
+      parts.find((p) => !p.thought && p.inlineData?.data) ??
+      parts.find((p) => p.inlineData?.data);
+    const b64 = imagePart?.inlineData?.data;
     if (!b64) {
-      throw new AiProviderError('Gemini Imagen gaf geen afbeeldingsdata terug.');
+      throw new AiProviderError('Gemini gaf geen afbeeldingsdata terug.');
     }
     return Buffer.from(b64, 'base64');
   } catch (err) {

@@ -218,7 +218,7 @@ OPENAI_IMAGE_MODEL=gpt-image-1
 # Optie B: Google Gemini
 GEMINI_API_KEY=...
 GEMINI_TEXT_MODEL=gemini-2.5-flash
-GEMINI_IMAGE_MODEL=imagen-3.0-generate-002`}</pre>
+GEMINI_IMAGE_MODEL=gemini-nano-banana-3`}</pre>
             <p className="text-[11px] text-ink-soft">
               Herstart de server na het opslaan van <code>.env.local</code>.
             </p>
